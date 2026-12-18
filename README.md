@@ -40,6 +40,7 @@ Set these in the relevant Worker’s Cloudflare bindings. Keep credentials in se
 - flachires needs QOBUZ_APP_ID, QOBUZ_USER_TOKEN and QOBUZ_APP_SECRET for Qobuz. TIDAL_ACCESS_TOKEN and optionally TIDAL_COUNTRY enable Tidal. Tokens must be authorized and renewed by the operator. This Worker ports the search and stream endpoints, without the upstream Python dashboard or account pool.
 - selfflac needs SERVER_TYPE set to subsonic, jellyfin or plex, SERVER_URL set to a reachable HTTPS server, and SERVER_PASSWORD set to the server token or Subsonic password. Set SERVER_USER for Subsonic. MEDIA_KEY signs temporary playback URLs. This port uses Worker bindings for configuration and does not include the original setup dashboard.
 - loless requires TRACK_ID_SECRET. flaclo uses MEDIA_KEY for temporary proxied playback links. These secrets were provisioned in Cloudflare.
+- monochrome and loless can use an operator-controlled, compatible HTTPS service through MONOCHROME_BASE_URL. loless also supports INSTABLE_BASE_URL. The default Monochrome service returned HTTP 403 to Cloudflare Workers during testing, and the default Instable service reported no healthy Qobuz tokens.
 
 Audio links returned by external providers may be usable outside Ciel while valid. The two Worker-generated media routes use expiring signed links because media players cannot attach addon authentication headers. Upstream services may restrict availability by region, entitlement or network.
 
