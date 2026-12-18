@@ -21,17 +21,25 @@ for (const name of hosts) {
   const host=name+'.ciel.party', ts=Date.now();
   const proof=sign('sha256',Buffer.from('ciel-addon-proof/v1\n'+host+'\n'+ts+'\n'+hash(token)),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
   // Resolve the new Cloudflare custom domains directly while local DNS caches expire.
-  const r=await new Promise((resolve,reject)=>{
-    const path=process.env.CIEL_TEST_SEARCH ? (name==='signature'?'/v1/health':'/search?q=Radiohead') : '/nonexistent';
+  const get=path=>new Promise((resolve,reject)=>{
     const req=https.get({hostname:host,path,timeout:45000,lookup:(_h,o,cb)=>o.all?cb(null,[{address:'104.21.4.32',family:4}]):cb(null,'104.21.4.32',4),
       headers:{'X-Ciel-Token':token,'X-Ciel-Proof':'v1.'+ts+'.'+proof}},res=>{
       let body='';res.setEncoding('utf8');res.on('data',c=>body+=c);res.on('end',()=>resolve({status:res.statusCode,body}));
     });req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',reject);
   });
+  const path=process.env.CIEL_TEST_SEARCH ? (name==='signature'?'/v1/health':'/search?q=Radiohead') : '/nonexistent';
+  const r=await get(path);
   const body=r.body;
   let count;
   try { count=JSON.parse(body).tracks?.length; } catch {}
   console.log(name,r.status,body.includes('ciel_auth')?'AUTH REJECTED':'authenticated',count===undefined?'':'tracks='+count);
   if (r.status >= 400) console.log('Response:',body.slice(0,250));
+  if (process.env.CIEL_TEST_STREAM && count > 0) {
+    const track=JSON.parse(body).tracks[0];
+    const stream=await get('/stream/'+encodeURIComponent(track.id));
+    let playable=false;
+    try { playable=JSON.parse(stream.body).url?.startsWith('https://') === true; } catch {}
+    console.log(name,'stream',stream.status,playable?'HTTPS URL':'no HTTPS URL');
+  }
   if (body.includes('ciel_auth')) process.exitCode=1;
 }
