@@ -1,4 +1,5 @@
 import catalog from '../catalog/addons.json' with { type: 'json' };
+import {pairingSteps, setupGuides} from './setup-guides.js';
 
 const escape = text => String(text).replace(/[&<>"']/g,c=>({
   '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -32,7 +33,7 @@ export function landing(id) {
     ? '<a href="'+escape(s.url)+'">'+escape(s.name)+'</a>' : escape(s.name))+'</li>').join('');
   return htmlResponse(head(addon.name)+
     '<main><h1>'+escape(addon.name)+'</h1><p>'+escape(addon.description)+'</p>'+
-    (id==='selfflac'?'<p><a class="button" href="/setup">Read the Self FLAC setup guide</a></p>':'')+
+    '<p><a class="button" href="/setup">'+(id==='selfflac'?'Read the Self FLAC setup guide':'View setup guide')+'</a></p>'+
     '<p>Version '+escape(addon.version)+'</p><p>Supported clients '+escape(addon.supportedClients.join(', '))+'</p>'+
     '<h2>'+ (addon.type==='audio'?'Audio sources':'Metadata sources') +'</h2><ul>'+sources+'</ul>'+
     '<h2>Extraction method</h2><p>'+escape(addon.extractor)+'</p>'+
@@ -41,6 +42,23 @@ export function landing(id) {
     '<h2>Authentication</h2><p>Pair your device in Ciel Settings. Ciel sends a signed token and proof for protected requests. '+
     'A pairing code is entered in Ciel, never in a URL.</p>'+
     '<p><a href="https://github.com/diimhaze/ciel-addon">Ciel addon source</a></p></main></html>');
+}
+
+export function setupPage(id) {
+  if (id==='selfflac') return selfFlacSetup();
+  const addon=catalog.addons.find(a=>a.id===id && a.status==='deployed');
+  const guide=setupGuides[id];
+  if (!addon || !guide) return new Response('Not found',{status:404});
+  const list=items=>'<ul>'+items.map(item=>'<li>'+escape(item)+'</li>').join('')+'</ul>';
+  const steps=items=>'<ol>'+items.map(item=>'<li>'+escape(item)+'</li>').join('')+'</ol>';
+  return htmlResponse(head(addon.name+' setup')+'<main><p><a href="/">← '+escape(addon.name)+'</a></p>'+
+    '<h1>'+escape(addon.name)+' setup</h1><p class="notice">'+escape(guide.summary)+'</p>'+
+    (guide.unnecessary?'': '<h2>Pair your Ciel device</h2>'+steps(pairingSteps))+
+    (guide.client.length?'<h2>Use in Ciel</h2>'+steps(guide.client):'')+
+    (guide.operator.length?'<h2>Operator configuration</h2>'+list(guide.operator)+
+      '<p>Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.</p>':'')+
+    '<h2>Troubleshooting</h2>'+list(guide.help)+
+    '<p><a href="https://github.com/diimhaze/ciel-addon/blob/main/docs/addon-setup.md">Repository setup guide</a> · <a href="/">Back to addon</a></p></main></html>');
 }
 
 export function selfFlacSetup() {
