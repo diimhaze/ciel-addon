@@ -16,30 +16,55 @@ const {token}=await session('/v1/pair',{code});
 console.log('Test device id:',hash(JSON.stringify({kty,crv,x,y})));
 await session('/v1/session');
 const hosts=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless'];
+const search=Boolean(process.env.CIEL_TEST_SEARCH || process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA);
+const selected=process.env.CIEL_TEST_NAMES?.split(',').map(name=>name.trim());
+if (selected?.some(name=>!hosts.includes(name))) throw Error('Unknown CIEL_TEST_NAMES entry');
 for (const name of hosts) {
-  if (process.env.CIEL_TEST_NAMES && !process.env.CIEL_TEST_NAMES.split(',').includes(name)) continue;
+  if (selected && !selected.includes(name)) continue;
+  try {
   const host=name+'.ciel.party', ts=Date.now();
   const proof=sign('sha256',Buffer.from('ciel-addon-proof/v1\n'+host+'\n'+ts+'\n'+hash(token)),{key:privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
-  // Resolve the new Cloudflare custom domains directly while local DNS caches expire.
+  // An optional override helps diagnose local DNS propagation without changing TLS hostnames.
   const get=path=>new Promise((resolve,reject)=>{
-    const req=https.get({hostname:host,path,timeout:45000,lookup:(_h,o,cb)=>o.all?cb(null,[{address:'104.21.4.32',family:4}]):cb(null,'104.21.4.32',4),
+    const ip=process.env.CIEL_CLOUDFLARE_IP;
+    const lookup=ip ? (_h,o,cb)=>o.all?cb(null,[{address:ip,family:4}]):cb(null,ip,4) : undefined;
+    const req=https.get({hostname:host,path,timeout:45000,lookup,
       headers:{'X-Ciel-Token':token,'X-Ciel-Proof':'v1.'+ts+'.'+proof}},res=>{
       let body='';res.setEncoding('utf8');res.on('data',c=>body+=c);res.on('end',()=>resolve({status:res.statusCode,body}));
     });req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',reject);
   });
-  const path=process.env.CIEL_TEST_SEARCH ? (name==='signature'?'/v1/health':'/search?q=Radiohead') : '/nonexistent';
+  const path=search ? (name==='signature'?'/v1/health':'/search?q=Radiohead') : '/nonexistent';
   const r=await get(path);
   const body=r.body;
   let count;
   try { count=JSON.parse(body).tracks?.length; } catch {}
   console.log(name,r.status,body.includes('ciel_auth')?'AUTH REJECTED':'authenticated',count===undefined?'':'tracks='+count);
-  if (r.status >= 400 && process.env.CIEL_TEST_SEARCH) console.log('Search unavailable:', r.status);
-  if (process.env.CIEL_TEST_STREAM && count > 0) {
+  if (r.status >= 400 && search) console.log('Search unavailable:', r.status);
+  if ((process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA) && name !== 'signature' && !(count > 0)) process.exitCode=1;
+  if ((process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA) && count > 0) {
     const track=JSON.parse(body).tracks[0];
     const stream=await get('/stream/'+encodeURIComponent(track.id));
-    let playable=false;
-    try { playable=JSON.parse(stream.body).url?.startsWith('https://') === true; } catch {}
+    let mediaUrl;
+    try { mediaUrl=JSON.parse(stream.body).url; } catch {}
+    const playable=typeof mediaUrl === 'string' && mediaUrl.startsWith('https://');
     console.log(name,'stream',stream.status,playable?'HTTPS URL':'no HTTPS URL');
+    if (stream.status !== 200 || !playable) process.exitCode=1;
+    if (playable && process.env.CIEL_TEST_MEDIA) {
+      try {
+        const media=await fetch(mediaUrl,{headers:{range:'bytes=0-1023'},signal:AbortSignal.timeout(20000)});
+        const type=media.headers.get('content-type') || '';
+        console.log(name,'media',media.status,type);
+        if (![200,206].includes(media.status) || !/^audio\//i.test(type)) process.exitCode=1;
+        await media.body?.cancel();
+      } catch (error) {
+        console.error(name,'media failed:',error.message);
+        process.exitCode=1;
+      }
+    }
   }
-  if (body.includes('ciel_auth') || (process.env.CIEL_TEST_SEARCH && r.status >= 400)) process.exitCode=1;
+  if (body.includes('ciel_auth') || [401,403,503].includes(r.status) || (search && r.status >= 400)) process.exitCode=1;
+  } catch (error) {
+    console.error(name,'request failed:',error.message);
+    process.exitCode=1;
+  }
 }

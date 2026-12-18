@@ -66,6 +66,8 @@ Set these in the relevant Worker’s Cloudflare bindings. Keep credentials in se
 
 Audio links returned by external providers may be usable outside Ciel while valid. The two Worker-generated media routes use expiring signed links because media players cannot attach addon authentication headers. Upstream services may restrict availability by region, entitlement or network.
 
+Hi-Res search results carry the metadata needed for cross-provider fallback in their track IDs. The Worker can match the same title, artist and duration after a request reaches a different instance. Older track IDs remain accepted.
+
 ## Client changes
 
 The pairing patches target Android revision `8f39271cb7fb9125b999e1d8bc6eb559913957f6` and Desktop revision `cb4067f4d97aff673bca446688f43af444e30e1a`. From this repository, apply each patch to a checkout at the corresponding revision.
@@ -85,4 +87,4 @@ Run `npm ci`, `npm test` and `npm run build` with Node 22.13 or newer. Tests cov
 
 Run `npm run check:live` to compare deployed audio manifests with the catalog. It checks names, descriptions, tags, pairing requirements, resources and settings without creating a device or accessing provider credentials. It requires working DNS and network access. Artist signatures use a separate authenticated API.
 
-The live test in `tests/live.mjs` requires a fresh `CIEL_TEST_CODE`. Set `CIEL_TEST_SEARCH=1` to check provider searches. It creates a registered device; revoke or delete that test device afterward. The test uses a Cloudflare IP for the custom domains while local DNS caches expire. Provider searches and streams depend on upstream availability and configuration.
+The live test in `tests/live.mjs` requires a fresh `CIEL_TEST_CODE`. Set `CIEL_TEST_SEARCH=1` to check provider searches, `CIEL_TEST_STREAM=1` to require stream URLs, or `CIEL_TEST_MEDIA=1` to also request a small audio byte range. Use `CIEL_TEST_NAMES=flaclo,trueloss` to select providers. The test exits with an error when a requested check fails. It creates a registered device, whose ID is printed. Revoke or delete that device afterward. DNS resolves normally unless `CIEL_CLOUDFLARE_IP` is set for troubleshooting. Provider searches and streams depend on upstream availability and configuration.
