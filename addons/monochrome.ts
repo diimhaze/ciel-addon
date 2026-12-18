@@ -4,7 +4,14 @@ import { mapHiFiTrackToAddon } from '../upstream/monochrome/src/transforms/track
 import { decodeStreamManifest } from '../upstream/monochrome/src/transforms/manifestDecoder.js';
 import { protect, json } from '../shared/worker.js';
 import { providerBase, providerJson, providerTracks } from '../shared/monochrome-provider.js';
+import { encodeTrack, decodeTrack, bounded, findMatchingStream } from '../shared/hires-routing.js';
+import { arcod } from '../upstream/hires/lib/providers/arcod.js';
+import { pencari } from '../upstream/hires/lib/providers/pencari.js';
 const pool = new InstancePool();
+function mapTrack(item:any) {
+  const track=mapHiFiTrackToAddon(item);
+  return {...track,id:encodeTrack({...track,id:'mono:'+track.id})};
+}
 export default protect('monochrome',async (request,env) => {
   const url = new URL(request.url);
   let base: URL;
@@ -15,26 +22,31 @@ export default protect('monochrome',async (request,env) => {
     if (!q) return json({tracks:[]});
     try {
       const tracks=await providerTracks(base,q);
-      return json({tracks:tracks.filter((t:any)=>t.id || t.trackId).slice(0,15).map(mapHiFiTrackToAddon)});
+      return json({tracks:tracks.filter((t:any)=>t.id || t.trackId).slice(0,15).map(mapTrack)});
     } catch {}
     const {data}:any = await fetchFromPool(pool,'/search/?s='+encodeURIComponent(q));
-    return json({tracks:(data?.data?.items || data?.items || []).slice(0,15).map(mapHiFiTrackToAddon)});
+    return json({tracks:(data?.data?.items || data?.items || []).slice(0,15).map(mapTrack)});
   }
   if (url.pathname.startsWith('/stream/')) {
-    const id = decodeURIComponent(url.pathname.slice(8));
+    const raw=decodeURIComponent(url.pathname.slice(8));
+    const track=decodeTrack(raw);
+    const id=track?.id.startsWith('mono:') ? track.id.slice(5) : raw;
     if (!/^\d+$/.test(id)) return json({error:'not_found'},404);
     const requested=(url.searchParams.get('quality') || '').toUpperCase();
     const quality = ['LOSSLESS','HIGH','LOW'].includes(requested) ? requested : 'LOSSLESS';
-    let data:any;
-    try { data=await providerJson(base,'/track/',{id,quality}); }
-    catch { ({data}=await fetchFromPool(pool,'/track/?id='+id+'&quality='+quality)); }
-    const t = data?.data || data;
     try {
+      let data:any;
+      try { data=await providerJson(base,'/track/',{id,quality}); }
+      catch { data=(await bounded(fetchFromPool(pool,'/track/?id='+id+'&quality='+quality),7000))?.data; }
+      const t=data?.data || data;
       const manifest=JSON.parse(atob(t.manifest));
-      if (manifest.encryptionType && manifest.encryptionType !== 'NONE') return json({error:'encrypted_stream'},404);
-    } catch { return json({error:'invalid_stream_manifest'},502); }
-    const decoded = decodeStreamManifest(t.manifest,t.manifestMimeType || '',quality);
-    return decoded.stream?.url.startsWith('https://') ? json(decoded.stream) : json({error:'not_found'},404);
+      if (!manifest.encryptionType || manifest.encryptionType === 'NONE') {
+        const decoded=decodeStreamManifest(t.manifest,t.manifestMimeType || '',quality);
+        if (decoded.stream?.url.startsWith('https://')) return json(decoded.stream);
+      }
+    } catch { /* Try the same recording on the fallback providers. */ }
+    const fallback=track?.id.startsWith('mono:') ? await findMatchingStream(track,quality,[arcod,pencari]) : null;
+    return fallback ? json(fallback) : json({error:'upstream_unavailable'},502);
   }
   return json({error:'not_found'},404);
 });

@@ -1,7 +1,7 @@
 import { b64, unb64 } from './auth.js';
 
 const providers = new Set(['ar', 'pm']);
-const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40})$/.test(id);
+const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30})$/.test(id);
 const normalize = text => String(text || '').normalize('NFKD').toLowerCase()
   .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -28,7 +28,7 @@ export function sameRecording(a, b) {
   return !a.duration || !b.duration || Math.abs(a.duration - b.duration) <= 5;
 }
 
-async function bounded(promise, ms) {
+export async function bounded(promise, ms) {
   let timer;
   try {
     return await Promise.race([promise.catch(() => null), new Promise(resolve => {
@@ -48,4 +48,20 @@ export async function resolveTrack(track, quality, sources) {
   const results = await bounded(alternate.search(`${track.artist} ${track.title}`, quality), 5000);
   const match = results?.tracks?.find(row => validId(row.id) && row.id.startsWith(alternate.id + ':') && sameRecording(track, row));
   return match ? bounded(alternate.resolve(match.id, quality), 15000) : null;
+}
+
+export async function findMatchingStream(track, quality, sources) {
+  if (!track?.title || !track?.artist) return null;
+  const attempts=sources.map(async source=>{
+    const results=await bounded(source.search(`${track.artist} ${track.title}`,quality),5000);
+    const match=results?.tracks?.find(row=>validId(row.id) && row.id.startsWith(source.id+':') && sameRecording(track,row));
+    return match ? bounded(source.resolve(match.id,quality),12000) : null;
+  });
+  try {
+    return await Promise.any(attempts.map(async attempt=>{
+      const stream=await attempt;
+      if (!stream?.url?.startsWith('https://')) throw Error('No matching stream');
+      return stream;
+    }));
+  } catch { return null; }
 }

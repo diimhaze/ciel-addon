@@ -68,6 +68,8 @@ Audio links returned by external providers may be usable outside Ciel while vali
 
 Hi-Res search results carry the metadata needed for cross-provider fallback in their track IDs. The Worker can match the same title, artist and duration after a request reaches a different instance. Older track IDs remain accepted.
 
+Monochrome also tries matching recordings from the Hi-Res providers when its configured service cannot return a playable stream. It requires matching title and artist, with a duration difference of at most five seconds when both durations are available. Older numeric IDs still use the configured service directly.
+
 ## Client changes
 
 The pairing patches target Android revision `8f39271cb7fb9125b999e1d8bc6eb559913957f6` and Desktop revision `cb4067f4d97aff673bca446688f43af444e30e1a`. From this repository, apply each patch to a checkout at the corresponding revision.

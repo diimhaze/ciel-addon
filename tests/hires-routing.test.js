@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {encodeTrack,decodeTrack,sameRecording,resolveTrack} from '../shared/hires-routing.js';
+import {encodeTrack,decodeTrack,sameRecording,resolveTrack,findMatchingStream} from '../shared/hires-routing.js';
 
 const track={id:'ar:123',title:'夜の歌',artist:'Beyoncé',duration:210};
 
@@ -38,4 +38,13 @@ test('primary success avoids alternate calls and failures do not return mismatch
   assert.equal((await resolveTrack(track,'lossless',[primary,alternate])).url,'https://example.com/primary');
   primary.resolve=async()=>{throw Error('unavailable');};
   assert.equal(await resolveTrack(track,'lossless',[primary,alternate]),null);
+});
+
+test('cross-provider lookup accepts only matching recordings for Monochrome tracks',async()=>{
+  const mono=decodeTrack(encodeTrack({...track,id:'mono:123'}));
+  const sources=[{id:'ar',search:async()=>({tracks:[{...track,id:'ar:999',title:'Remix'}]}),
+    resolve:async()=>{throw Error('must not resolve a mismatch');}},
+    {id:'pm',search:async()=>({tracks:[{...track,id:'pm:good'}]}),
+      resolve:async()=>({url:'https://example.com/match'})}];
+  assert.equal((await findMatchingStream(mono,'lossless',sources)).url,'https://example.com/match');
 });

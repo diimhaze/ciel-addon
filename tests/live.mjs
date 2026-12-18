@@ -44,10 +44,10 @@ for (const name of hosts) {
   if ((process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA) && count > 0) {
     const track=JSON.parse(body).tracks[0];
     const stream=await get('/stream/'+encodeURIComponent(track.id));
-    let mediaUrl;
-    try { mediaUrl=JSON.parse(stream.body).url; } catch {}
+    let mediaUrl, streamError;
+    try { const payload=JSON.parse(stream.body); mediaUrl=payload.url; streamError=payload.error; } catch {}
     const playable=typeof mediaUrl === 'string' && mediaUrl.startsWith('https://');
-    console.log(name,'stream',stream.status,playable?'HTTPS URL':'no HTTPS URL');
+    console.log(name,'stream',stream.status,playable?'HTTPS URL':`no HTTPS URL${streamError?' ('+streamError+')':''}`);
     if (stream.status !== 200 || !playable) process.exitCode=1;
     if (playable && process.env.CIEL_TEST_MEDIA) {
       try {
