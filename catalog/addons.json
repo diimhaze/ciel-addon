@@ -95,7 +95,7 @@
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["TRACK_ID_SECRET", "MONOCHROME_BASE_URL", "INSTABLE_BASE_URL"]
+      "configuration": ["TRACK_ID_SECRET", "MONOCHROME_BASE_URL", "INSTABLE_BASE_URL", "FLACLO"]
     },
     {
       "id": "flawwless",

@@ -1,7 +1,7 @@
 import { b64, unb64 } from './auth.js';
 
 const providers = new Set(['ar', 'pm']);
-const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30}|flaclo:[A-Za-z0-9_-]{1,1500})$/.test(id);
+const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30}|flaclo:[A-Za-z0-9_-]{1,1500}|loless:track_[A-Za-z0-9_-]{10,120})$/.test(id);
 const normalize = text => String(text || '').normalize('NFKD').toLowerCase()
   .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 

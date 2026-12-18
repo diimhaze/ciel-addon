@@ -16,7 +16,7 @@ The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs
 | [Ciel FLAClo](https://flaclo.ciel.party) | Find FLAC streams with selectable quality preferences. | music, flac, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (auto, lossless, hires, strict; default auto) | MEDIA_KEY |
 | [Ciel TrueLoss](https://trueloss.ciel.party) | Search Tidal and Internet Archive audio sources. | music, lossless, tidal, internet-archive | audio | deployed | ciel-device-pairing | — | — |
 | [Ciel Self FLAC](https://selfflac.ciel.party) | Browse and play audio from a self-hosted music library. | music, self-hosted, subsonic, jellyfin, plex | audio | deployed | ciel-device-pairing | — | SERVER_TYPE, SERVER_URL, SERVER_USER, SERVER_PASSWORD, MEDIA_KEY |
-| [Ciel LoLess](https://loless.ciel.party) | Search compatible providers for lossless audio. | music, lossless, multi-provider | audio | deployed | ciel-device-pairing | — | TRACK_ID_SECRET, MONOCHROME_BASE_URL, INSTABLE_BASE_URL |
+| [Ciel LoLess](https://loless.ciel.party) | Search compatible providers for lossless audio. | music, lossless, multi-provider | audio | deployed | ciel-device-pairing | — | TRACK_ID_SECRET, MONOCHROME_BASE_URL, INSTABLE_BASE_URL, FLACLO |
 | Ciel Flawwless | Planned Ciel addon. Provider and capabilities await confirmation. | ciel, addon | unconfirmed | awaiting-upstream | ciel-device-pairing | — | — |
 <!-- catalog:end -->
 

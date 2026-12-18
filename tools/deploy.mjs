@@ -7,7 +7,7 @@ if (!zone || (selected.includes('addon-auth') && !database)) throw Error('Set CL
 for (const name of selected) {
   const script=name==='addon-auth'?'ciel-addon-auth':'ciel-'+name;
   const bindings=name==='addon-auth' ? [{type:'d1',name:'DB',id:database}] :
-    name==='monochrome' ? [{type:'service',name:'FLACLO',service:'ciel-flaclo',entrypoint:'CielFlacloInternal'}] : [];
+    ['monochrome','loless'].includes(name) ? [{type:'service',name:'FLACLO',service:'ciel-flaclo',entrypoint:'CielFlacloInternal'}] : [];
   const metadata={main_module:'worker.js',compatibility_date:'2025-09-01',compatibility_flags:['nodejs_compat'],
     keep_bindings:['secret_text'],...(bindings.length?{bindings}:{})};
   const form=new FormData();
