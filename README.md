@@ -4,6 +4,24 @@ Cloudflare Workers and source backups for Ciel Android and Ciel Desktop.
 
 The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs, status, authentication, settings and configuration keys. Flawwless is listed as planned until its upstream source is confirmed.
 
+## Add-on catalog
+
+<!-- catalog:start -->
+| Add-on | Description | Tags | Type | Status | Authentication | Settings | Configuration keys |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| [Ciel FLAC Hi-Res](https://flachires.ciel.party) | Search and play Qobuz and Tidal audio through Ciel. | music, flac, hi-res, qobuz, tidal | audio | deployed | ciel-device-pairing | — | QOBUZ_APP_ID, QOBUZ_USER_TOKEN, QOBUZ_APP_SECRET, TIDAL_ACCESS_TOKEN, TIDAL_COUNTRY |
+| [Ciel Artist Signatures](https://signature.ciel.party) | Find documented artist signature artwork for Ciel. | artists, signatures, artwork | artist-metadata | deployed | ciel-device-pairing | — | — |
+| [Ciel Monochrome](https://monochrome.ciel.party) | Search a Monochrome-compatible source for lossless audio. | music, lossless, monochrome | audio | deployed | ciel-device-pairing | — | MONOCHROME_BASE_URL |
+| [Ciel Hi-Res](https://hires.ciel.party) | Search multiple providers for high-resolution audio. | music, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (lossless, high, low; default lossless) | — |
+| [Ciel FLAClo](https://flaclo.ciel.party) | Find FLAC streams with selectable quality preferences. | music, flac, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (auto, lossless, hires, strict; default auto) | MEDIA_KEY |
+| [Ciel TrueLoss](https://trueloss.ciel.party) | Search Tidal and Internet Archive audio sources. | music, lossless, tidal, internet-archive | audio | deployed | ciel-device-pairing | — | — |
+| [Ciel Self FLAC](https://selfflac.ciel.party) | Browse and play audio from a self-hosted music library. | music, self-hosted, subsonic, jellyfin, plex | audio | deployed | ciel-device-pairing | — | SERVER_TYPE, SERVER_URL, SERVER_USER, SERVER_PASSWORD, MEDIA_KEY |
+| [Ciel LoLess](https://loless.ciel.party) | Search compatible providers for lossless audio. | music, lossless, multi-provider | audio | deployed | ciel-device-pairing | — | TRACK_ID_SECRET, MONOCHROME_BASE_URL, INSTABLE_BASE_URL |
+| Ciel Flawwless | Planned Ciel addon. Provider and capabilities await confirmation. | ciel, addon | unconfirmed | awaiting-upstream | ciel-device-pairing | — | — |
+<!-- catalog:end -->
+
+Edit `catalog/addons.json` and run `npm run catalog:readme` to update this table. Configuration entries are binding names only. Keep their values in Cloudflare secrets.
+
 Audio Worker manifests read their names, descriptions and tags from this catalog. To onboard Flawwless, confirm the upstream repository or API, its license and its settings, then add its Worker and deployment entry. Planned entries cannot produce a public manifest.
 
 | Host | Upstream snapshot |
