@@ -1,8 +1,8 @@
 // Instructions shared by the public setup pages and the repository guide.
 export const pairingSteps = [
-  'Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.',
-  'Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.',
-  'Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.'
+  'Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.',
+  'If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.',
+  'Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.'
 ];
 
 export const setupGuides = {
@@ -31,7 +31,8 @@ export const setupGuides = {
     summary:'No provider credentials are configured for the hosted addon. Choose a quality preference in Ciel if desired.',
     client:['Enable Hi-Res in Sources/Addons. In its settings choose lossless, high or low. The default is lossless.',
       'Search for a track and play a result. Availability depends on Arcod and Pencari.'],
-    operator:[], help:['If a result will not play, retry the search or check whether the upstream provider has that recording.']
+    operator:['Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for matching-recording fallback.'],
+    help:['If a result will not play, retry the search or check whether the upstream provider has that recording.']
   },
   flaclo: {
     summary:'The hosted addon is ready after pairing. Self-hosted Workers require a media signing key.',

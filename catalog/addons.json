@@ -171,9 +171,13 @@
         {
           "name": "Pencari",
           "url": "https://stream.pencarimovie.com"
+          },
+          {
+            "name": "Ciel FLAClo fallback",
+            "url": "https://flaclo.ciel.party"
         }
       ],
-      "extractor": "Arcod and Pencari search and stream APIs, with audio-header probing and matching-recording fallback."
+        "extractor": "Arcod and Pencari search and stream APIs, with audio-header probing and matching-recording fallback through Ciel FLAClo."
     },
     {
       "id": "flaclo",

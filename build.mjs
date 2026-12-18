@@ -8,4 +8,4 @@ for (const name of names) {
   await build({entryPoints:[entry],outfile:`dist/${name}.js`,bundle:true,format:'esm',
     platform:'node',target:'es2022',define:{'process.env':'{}'},external:['node:*','cloudflare:*'],logLevel:'warning'});
 }
-await build({entryPoints:['auth/worker.js'],outfile:'dist/addon-auth.js',bundle:true,format:'esm',platform:'browser',target:'es2022'});
+await build({entryPoints:['auth/worker.js'],outfile:'dist/addon-auth.js',bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true});

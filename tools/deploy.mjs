@@ -13,7 +13,7 @@ for (const name of selected) {
   }
   const script=customSelf ? process.env.SELFFLAC_WORKER_NAME : name==='addon-auth'?'ciel-addon-auth':'ciel-'+name;
   const bindings=name==='addon-auth' ? [{type:'d1',name:'DB',id:database}] :
-    ['flachires','monochrome','loless'].includes(name) ? [{type:'service',name:'FLACLO',service:'ciel-flaclo',entrypoint:'CielFlacloInternal'}] :
+    ['flachires','monochrome','hires','loless'].includes(name) ? [{type:'service',name:'FLACLO',service:'ciel-flaclo',entrypoint:'CielFlacloInternal'}] :
     customSelf ? [{type:'plain_text',name:'SELFFLAC_HOSTNAME',text:selfHost}] : [];
   const metadata={main_module:'worker.js',compatibility_date:'2025-09-01',compatibility_flags:['nodejs_compat'],
     keep_bindings:['secret_text'],...(bindings.length?{bindings}:{})};

@@ -1,6 +1,5 @@
 import { b64, unb64 } from './auth.js';
 
-const providers = new Set(['ar', 'pm']);
 const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30}|flaclo:[A-Za-z0-9_-]{1,1500}|loless:track_[A-Za-z0-9_-]{10,120})$/.test(id);
 const normalize = text => String(text || '').normalize('NFKD').toLowerCase()
   .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -39,15 +38,12 @@ export async function bounded(promise, ms) {
 
 export async function resolveTrack(track, quality, sources) {
   const sourceId = track.id.split(':')[0];
-  if (!providers.has(sourceId)) return null;
   const primary = sources.find(source => source.id === sourceId);
-  const alternate = sources.find(source => source.id !== sourceId);
-  const stream = primary && await bounded(primary.resolve(track.id, quality), 15000);
+  if (!primary) return null;
+  const stream = await bounded(primary.resolve(track.id, quality), primary.resolveMs || 15000);
   if (stream) return stream;
-  if (!alternate || !track.title || !track.artist) return null;
-  const results = await bounded(alternate.search(`${track.artist} ${track.title}`, quality), 5000);
-  const match = results?.tracks?.find(row => validId(row.id) && row.id.startsWith(alternate.id + ':') && sameRecording(track, row));
-  return match ? bounded(alternate.resolve(match.id, quality), 15000) : null;
+  const alternates=sources.filter(source=>source.id!==sourceId);
+  return findMatchingStream(track,quality,alternates);
 }
 
 export async function findMatchingStream(track, quality, sources, diagnostics = {}) {

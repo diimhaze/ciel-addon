@@ -39,8 +39,8 @@ export function landing(id) {
     '<h2>Extraction method</h2><p>'+escape(addon.extractor)+'</p>'+
     '<p>Tags '+escape(addon.tags.join(', '))+'</p><h2>Endpoints</h2><ul>'+routes+'</ul>'+
     (settings?'<h2>Settings</h2><ul>'+settings+'</ul>':'')+
-    '<h2>Authentication</h2><p>Pair your device in Ciel Settings. Ciel sends a signed token and proof for protected requests. '+
-    'A pairing code is entered in Ciel, never in a URL.</p>'+
+    '<h2>Authentication</h2><p>Official Ciel Android and TV builds verify automatically on supported hardware. '+
+    'Other devices can pair in Ciel Settings using a one-time code. Ciel sends a signed token and proof for protected requests.</p>'+
     '<p><a href="https://github.com/diimhaze/ciel-addon">Ciel addon source</a></p></main></html>');
 }
 
@@ -91,8 +91,8 @@ SELFFLAC_WORKER_NAME=my-ciel-self-flac</code></pre>
 <li><code>MEDIA_KEY</code> — a random 32-byte base64url key used to sign temporary playback links.</li></ul>
 <p>Generate a key locally with <code>node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"</code>. Keep all credentials and the key out of source control. Keep the deployment hostname binding <code>SELFFLAC_HOSTNAME</code> intact.</p>
 <h2>5. Pair and add to Ciel</h2>
-<p>Obtain a one-time pairing code from your Ciel operator. In an updated Ciel app, open Settings → Sources on Android/TV or Settings → Addons on Desktop, choose Pair Ciel device and enter the code. Add your Worker’s HTTPS URL as an addon if it is not already listed. Search for a track in your library and play it.</p>
-<p>Pairing uses the Ciel authentication service. Each device needs its own code. The public <code>selfflac.ciel.party</code> address is managed by the Ciel operator, so you cannot change its server settings from the app.</p>
+<p>Official Ciel Android and Android TV builds verify automatically on supported hardware. If verification is unavailable, obtain a one-time code from the Ciel operator and choose Pair Ciel device in Settings. Desktop also requires a code. Add your Worker’s HTTPS URL as an addon if it is not already listed. Search for a track in your library and play it.</p>
+<p>Verification uses the Ciel authentication service. The public <code>selfflac.ciel.party</code> address is managed by the Ciel operator, so you cannot change its server settings from the app.</p>
 <h2>6. Troubleshoot</h2>
 <ul><li><strong>401 / ciel_auth</strong> — pair the device, check that the app is up to date and verify the device clock.</li>
 <li><strong>503 / server_not_configured_or_unavailable</strong> — check the Worker bindings, HTTPS reachability, server credentials and server type.</li>

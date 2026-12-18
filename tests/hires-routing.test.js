@@ -42,6 +42,15 @@ test('primary success avoids alternate calls and failures do not return mismatch
   assert.equal(await resolveTrack(track,'lossless',[primary,alternate]),null);
 });
 
+test('Hi-Res can recover through the configured FLAClo service',async()=>{
+  const sources=[{id:'ar',resolve:async()=>null},
+    {id:'pm',search:async()=>({tracks:[]})},
+    {id:'flaclo',validId:id=>id==='flaclo:abc',search:async()=>({tracks:[{...track,id:'flaclo:abc'}]}),
+      resolve:async()=>({url:'https://example.com/fallback',codec:'flac'})}];
+  assert.equal((await resolveTrack(track,'lossless',sources)).url,'https://example.com/fallback');
+  assert.equal((await resolveTrack({...track,id:'flaclo:abc'},'lossless',sources)).codec,'flac');
+});
+
 test('cross-provider lookup accepts only matching recordings for Monochrome tracks',async()=>{
   const mono=decodeTrack(encodeTrack({...track,id:'mono:123'}));
   const sources=[{id:'ar',search:async()=>({tracks:[{...track,id:'ar:999',title:'Remix'}]}),

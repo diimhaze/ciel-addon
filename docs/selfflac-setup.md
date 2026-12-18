@@ -75,8 +75,8 @@ Copy it into the secret field. Keep credentials and keys out of Git, shared URLs
 
 ## Pair and use Ciel
 
-1. Obtain a one-time code from the Ciel operator. Each device needs a separate code.
-2. In a current Ciel build, open **Settings → Sources** on Android/TV or **Settings → Addons** on Desktop. Choose **Pair Ciel device** and enter the code.
+1. Official Ciel Android and Android TV builds automatically verify on supported hardware.
+2. If verification is unavailable, obtain a one-time code from the Ciel operator and choose **Pair Ciel device** in Settings. Desktop also requires a code.
 3. Add your Worker’s HTTPS URL as an addon if it is not already listed.
 4. Search for a track in your library and play it. The root page and `/manifest.json` are public. Search and stream requests require a paired device.
 

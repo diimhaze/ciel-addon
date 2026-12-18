@@ -1,4 +1,5 @@
 import { ISSUER, AUDIENCE, b64, unb64, hash } from '../shared/auth.js';
+import {verifyAndroidAttestation} from './android-attestation.js';
 const enc = new TextEncoder();
 const json = (data, status=200) => Response.json(data, {status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
 let signing;
@@ -50,15 +51,22 @@ export default {
         ]);
         return json({challenge,serverTime:now});
       }
-      if (request.method !== 'POST' || !['/v1/pair','/v1/session'].includes(url.pathname)) return json({error:'not_found'},404);
-      if (Number(request.headers.get('content-length') || 0) > 4096) return json({error:'bad_request'},413);
+      if (request.method !== 'POST' || !['/v1/pair','/v1/session','/v1/attest-android'].includes(url.pathname)) return json({error:'not_found'},404);
+      const limit=url.pathname==='/v1/attest-android' ? 80000 : 4096;
+      if (Number(request.headers.get('content-length') || 0) > limit) return json({error:'bad_request'},413);
       const raw = await request.text();
-      if (raw.length > 4096) return json({error:'bad_request'},413);
+      if (raw.length > limit) return json({error:'bad_request'},413);
       const body = JSON.parse(raw);
       const {jwk,id} = await verifyChallenge(body);
       const challenge = await env.DB.prepare('DELETE FROM challenges WHERE challenge = ? AND expires > ? RETURNING challenge').bind(body.challenge,now).first();
       if (!challenge) return json({error:'invalid_challenge',message:'Request a new challenge'},401);
-      if (url.pathname === '/v1/pair') {
+      if (url.pathname === '/v1/attest-android') {
+        try { await verifyAndroidAttestation(body.certificateChain,body.challenge,jwk); }
+        catch { return json({error:'attestation_failed',message:'This device could not verify the Ciel app'},401); }
+        await env.DB.prepare('INSERT OR IGNORE INTO devices (id,jwk,created) VALUES (?,?,?)').bind(id,JSON.stringify(jwk),now).run();
+        const device=await env.DB.prepare('SELECT id FROM devices WHERE id = ? AND revoked = 0').bind(id).first();
+        if (!device) return json({error:'unpaired',message:'This device is not authorized'},401);
+      } else if (url.pathname === '/v1/pair') {
         if (typeof body.code !== 'string' || !/^[A-Z0-9]{25}$/.test(body.code)) return json({error:'invalid_code',message:'Enter a valid pairing code'},401);
         const codeHash = await hash(body.code);
         const result = await env.DB.batch([

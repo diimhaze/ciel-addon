@@ -10,9 +10,9 @@ Provider credentials are needed for direct Qobuz and Tidal playback. The Ciel op
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
@@ -48,9 +48,9 @@ The default provider is configured automatically. A custom compatible HTTPS serv
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
@@ -75,14 +75,20 @@ No provider credentials are configured for the hosted addon. Choose a quality pr
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
 1. Enable Hi-Res in Sources/Addons. In its settings choose lossless, high or low. The default is lossless.
 2. Search for a track and play a result. Availability depends on Arcod and Pencari.
+
+### Operator configuration
+
+- Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for matching-recording fallback.
+
+Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.
 
 ### Troubleshooting
 
@@ -96,9 +102,9 @@ The hosted addon is ready after pairing. Self-hosted Workers require a media sig
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
@@ -124,9 +130,9 @@ No additional provider configuration is needed for the hosted addon.
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
@@ -148,9 +154,9 @@ The hosted addon is ready after pairing. A separate Worker deployment needs a st
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
@@ -175,9 +181,9 @@ No account or provider token is needed for the hosted addon. Quality selection i
 
 ### Pair your device
 
-1. Use an up-to-date Ciel Android, Android TV or Desktop build. Open Settings → Sources on Android/TV or Settings → Addons on Desktop.
-2. Choose Pair Ciel device and enter a one-time code obtained from the Ciel operator. Each device needs its own code.
-3. Add the addon URL if it is not already listed. Search for a track in Ciel and play a result.
+1. Use a current official Ciel build. Android and Android TV automatically verify the signed app on supported hardware.
+2. If automatic verification is unavailable, obtain a one-time code from the Ciel operator and use Pair Ciel device in Settings. Desktop also requires a code.
+3. Hosted audio addons are included by default on new Ciel installations. Search for a track and play a result.
 
 ### Use in Ciel
 
