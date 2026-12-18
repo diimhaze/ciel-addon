@@ -9,13 +9,13 @@ The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs
 <!-- catalog:start -->
 | Add-on | Description | Tags | Type | Status | Authentication | Settings | Configuration keys |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Ciel FLAC Hi-Res](https://flachires.ciel.party) | Search and play Qobuz and Tidal audio through Ciel. | music, flac, hi-res, qobuz, tidal | audio | deployed | ciel-device-pairing | — | QOBUZ_APP_ID, QOBUZ_USER_TOKEN, QOBUZ_APP_SECRET, TIDAL_ACCESS_TOKEN, TIDAL_COUNTRY |
+| [Ciel FLAC Hi-Res](https://flachires.ciel.party) | Search Qobuz and Tidal, with a labeled FLAClo fallback when unavailable. | music, flac, hi-res, qobuz, tidal | audio | deployed | ciel-device-pairing | — | QOBUZ_APP_ID, QOBUZ_USER_TOKEN, QOBUZ_APP_SECRET, TIDAL_ACCESS_TOKEN, TIDAL_COUNTRY, FLACLO |
 | [Ciel Artist Signatures](https://signature.ciel.party) | Find documented artist signature artwork for Ciel. | artists, signatures, artwork | artist-metadata | deployed | ciel-device-pairing | — | — |
 | [Ciel Monochrome](https://monochrome.ciel.party) | Search a Monochrome-compatible source for lossless audio. | music, lossless, monochrome | audio | deployed | ciel-device-pairing | — | MONOCHROME_BASE_URL, FLACLO |
 | [Ciel Hi-Res](https://hires.ciel.party) | Search multiple providers for high-resolution audio. | music, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (lossless, high, low; default lossless) | — |
 | [Ciel FLAClo](https://flaclo.ciel.party) | Find FLAC streams with selectable quality preferences. | music, flac, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (auto, lossless, hires, strict; default auto) | MEDIA_KEY |
 | [Ciel TrueLoss](https://trueloss.ciel.party) | Search Tidal and Internet Archive audio sources. | music, lossless, tidal, internet-archive | audio | deployed | ciel-device-pairing | — | — |
-| [Ciel Self FLAC](https://selfflac.ciel.party) | Browse and play audio from a self-hosted music library. | music, self-hosted, subsonic, jellyfin, plex | audio | deployed | ciel-device-pairing | — | SERVER_TYPE, SERVER_URL, SERVER_USER, SERVER_PASSWORD, MEDIA_KEY |
+| [Ciel Self FLAC](https://selfflac.ciel.party) | Browse and play audio from a self-hosted music library. | music, self-hosted, subsonic, jellyfin, plex | audio | deployed | ciel-device-pairing | — | SELFFLAC_HOSTNAME, SERVER_TYPE, SERVER_URL, SERVER_USER, SERVER_PASSWORD, MEDIA_KEY |
 | [Ciel LoLess](https://loless.ciel.party) | Search compatible providers for lossless audio. | music, lossless, multi-provider | audio | deployed | ciel-device-pairing | — | TRACK_ID_SECRET, MONOCHROME_BASE_URL, INSTABLE_BASE_URL, FLACLO |
 | Ciel Flawwless | Planned Ciel addon. Provider and capabilities await confirmation. | ciel, addon | unconfirmed | awaiting-upstream | ciel-device-pairing | — | — |
 <!-- catalog:end -->
@@ -63,6 +63,10 @@ Set these in the relevant Worker’s Cloudflare bindings. Keep credentials in se
 - selfflac needs SERVER_TYPE set to subsonic, jellyfin or plex, SERVER_URL set to a reachable HTTPS server, and SERVER_PASSWORD set to the server token or Subsonic password. Set SERVER_USER for Subsonic. MEDIA_KEY signs temporary playback URLs. This port uses Worker bindings for configuration and does not include the original setup dashboard.
 - loless requires TRACK_ID_SECRET. flaclo uses MEDIA_KEY for temporary proxied playback links. Check the Worker bindings before deploying. Provider credentials and self-hosted server settings must be supplied by the operator.
 - monochrome and loless can use an operator-controlled, compatible HTTPS service through MONOCHROME_BASE_URL. The Monochrome Worker uses this URL for both search and streaming and supports both search API formats. Its default is https://monochrome-api.samidy.com. loless also supports INSTABLE_BASE_URL. Upstream services may reject requests or lack healthy provider tokens.
+
+### Self FLAC on your own domain
+
+Deploy `selfflac` in your Cloudflare account and zone. Set `SELFFLAC_HOSTNAME` to your domain and `SELFFLAC_WORKER_NAME` to a distinct Worker name before running `node tools/deploy.mjs selfflac`. Set `SERVER_TYPE` to `subsonic`, `jellyfin` or `plex`, `SERVER_URL` to the reachable HTTPS server, and `SERVER_PASSWORD` to its password or API token in the Worker’s secret bindings. Subsonic also requires `SERVER_USER`. Set `MEDIA_KEY` to a random 32-byte base64url key in a secret binding. Keep the Cloudflare API token, server credentials and media key out of the repository. Add the resulting HTTPS URL in Ciel and pair the device.
 
 Audio links returned by external providers may be usable outside Ciel while valid. The two Worker-generated media routes use expiring signed links because media players cannot attach addon authentication headers. Upstream services may restrict availability by region, entitlement or network.
 

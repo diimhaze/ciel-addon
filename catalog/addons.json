@@ -4,14 +4,14 @@
     {
       "id": "flachires",
       "name": "Ciel FLAC Hi-Res",
-      "description": "Search and play Qobuz and Tidal audio through Ciel.",
+      "description": "Search Qobuz and Tidal, with a labeled FLAClo fallback when unavailable.",
       "tags": ["music", "flac", "hi-res", "qobuz", "tidal"],
       "url": "https://flachires.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["QOBUZ_APP_ID", "QOBUZ_USER_TOKEN", "QOBUZ_APP_SECRET", "TIDAL_ACCESS_TOKEN", "TIDAL_COUNTRY"]
+      "configuration": ["QOBUZ_APP_ID", "QOBUZ_USER_TOKEN", "QOBUZ_APP_SECRET", "TIDAL_ACCESS_TOKEN", "TIDAL_COUNTRY", "FLACLO"]
     },
     {
       "id": "signature",
@@ -83,7 +83,7 @@
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["SERVER_TYPE", "SERVER_URL", "SERVER_USER", "SERVER_PASSWORD", "MEDIA_KEY"]
+      "configuration": ["SELFFLAC_HOSTNAME", "SERVER_TYPE", "SERVER_URL", "SERVER_USER", "SERVER_PASSWORD", "MEDIA_KEY"]
     },
     {
       "id": "loless",

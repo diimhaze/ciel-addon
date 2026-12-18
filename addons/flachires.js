@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { protect, json } from '../shared/worker.js';
+import { encodeTrack, decodeTrack, bounded } from '../shared/hires-routing.js';
+import { createFlacloFallback } from '../shared/flaclo-fallback.js';
 const md5 = s => createHash('md5').update(s).digest('hex');
 async function qobuz(path, params, env) {
   if (!env.QOBUZ_APP_ID || !env.QOBUZ_USER_TOKEN) throw Error('not configured');
@@ -30,7 +32,19 @@ export default protect('flachires',async (request,env) => {
     if (b.status === 'fulfilled') for (const t of b.value.items || []) {
       if (t.id && t.title) rows.push({id:'tidal:'+t.id,title:t.title,artist:(t.artists || []).map(a=>a.name).join(', '),album:t.album?.title || '',duration:t.duration,artworkURL:t.album?.cover?'https://resources.tidal.com/images/'+t.album.cover.replace(/-/g,'/')+'/640x640.jpg':null,format:'flac',audioQuality:t.audioQuality || 'LOSSLESS'});
     }
-    return a.status==='rejected' && b.status==='rejected' ? json({error:'providers_not_configured_or_unavailable'},503) : json({tracks:rows});
+    if (a.status==='rejected' && b.status==='rejected') {
+      const fallback=env.FLACLO && await bounded(createFlacloFallback(env.FLACLO).search(q),10000);
+      if (fallback?.tracks?.length) return json({tracks:fallback.tracks.map(t=>({...t,source:'FLAClo',id:encodeTrack(t)}))});
+      return json({error:'providers_not_configured_or_unavailable'},503);
+    }
+    return json({tracks:rows});
+  }
+  if (u.pathname.startsWith('/stream/')) {
+    const track=decodeTrack(decodeURIComponent(u.pathname.slice(8)));
+    if (track?.id.startsWith('flaclo:') && env.FLACLO) {
+      const stream=await bounded(createFlacloFallback(env.FLACLO).resolve(track.id),20000);
+      return stream ? json(stream) : json({error:'upstream_unavailable'},502);
+    }
   }
   const m = /^\/stream\/(qobuz|tidal):(\d+)$/.exec(decodeURIComponent(u.pathname));
   if (m?.[1] === 'qobuz' && env.QOBUZ_APP_SECRET) {
