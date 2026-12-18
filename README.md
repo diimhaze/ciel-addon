@@ -83,4 +83,6 @@ The app changes require a new release. Existing installations can add the audio 
 
 Run `npm ci`, `npm test` and `npm run build` with Node 22.13 or newer. Tests cover the pairing SQL, one-time codes, refresh, revocation, signed tokens and host binding. CI runs these checks on pushes and pull requests. Android compilation requires JDK 21 and the Android SDK.
 
+Run `npm run check:live` to compare deployed audio manifests with the catalog. It checks names, descriptions, tags, pairing requirements, resources and settings without creating a device or accessing provider credentials. It requires working DNS and network access. Artist signatures use a separate authenticated API.
+
 The live test in `tests/live.mjs` requires a fresh `CIEL_TEST_CODE`. Set `CIEL_TEST_SEARCH=1` to check provider searches. It creates a registered device; revoke or delete that test device afterward. The test uses a Cloudflare IP for the custom domains while local DNS caches expire. Provider searches and streams depend on upstream availability and configuration.

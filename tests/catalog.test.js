@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {manifest} from '../shared/worker.js';
+import {manifestErrors} from '../tools/check-live-manifests.mjs';
 
 const catalog=JSON.parse(await readFile(new URL('../catalog/addons.json',import.meta.url),'utf8'));
 
@@ -27,4 +28,14 @@ test('deployed audio manifests use catalog metadata and planned addons cannot be
     assert.equal(m.cielAuth,true);
   }
   assert.throws(()=>manifest('flawwless'),/not registered for deployment/);
+});
+
+test('live manifest comparison detects drift and accepts labeled settings',()=>{
+  const addon=catalog.addons.find(a=>a.id==='flaclo');
+  const actual=manifest(addon.id,{settings:[{key:'quality',default:'auto',
+    options:addon.settings[0].options.map(value=>({value,label:value}))}]});
+  assert.deepEqual(manifestErrors(addon,actual),[]);
+  assert.ok(manifestErrors(addon,{...actual,tags:[]}).includes('tags differs from catalog'));
+  assert.ok(manifestErrors(addon,{...actual,settings:[]}).includes('settings differ from catalog'));
+  assert.ok(manifestErrors(addon,{...actual,cielAuth:false}).includes('device pairing is not required'));
 });
