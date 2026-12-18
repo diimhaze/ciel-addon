@@ -1,0 +1,10 @@
+{
+  "flachires": {"repo":"confnameless/confih-addon","revision":"cdaea2a624e08d5f733cd1fbbcfad2963f2c69ef"},
+  "signature": {"repo":"PandaFron-t/bitchord-artist-signatures-api","revision":"a0d4e65fb891707209a8644c84acf48397df54be"},
+  "monochrome": {"repo":"acedreamer/bitchord-monochrome-addon","revision":"5fbe0a191f511768fcab9c169f079f5e4d3a6b50"},
+  "hires": {"repo":"juanjoblol/bitchord-hires-addon","revision":"ccaed3cf5a0b0766b723c5d9b1253a98f188108a"},
+  "flaclo": {"repo":"Unknown2077/bitchord-flac-addon","revision":"b3cccc3fea7d3b46cc6777dfef59861b96b53d46"},
+  "trueloss": {"repo":"OreoMuncher45/bitchord-flac-addon","revision":"fd7673c18f29b6c92513ef0869500305575705cc"},
+  "selfflac": {"repo":"rairulyle/bitchord-selfhosted-addon","revision":"1b3747c0465810326c88ef899a85b685133921ce"},
+  "loless": {"repo":"shivamsingh-07/lossless-addon","revision":"4e1506fa430aab2f7cb7c6313bc7518a858b02e0"}
+}

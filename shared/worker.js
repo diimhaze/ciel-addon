@@ -1,0 +1,19 @@
+import { guard } from './auth.js';
+export function manifest(name, options={}) {
+  return {id:'party.ciel.'+name,name:'Ciel '+name,version:'1.0.0',resources:['search','stream'],cielAuth:true,allowDownloads:false,...options};
+}
+export function json(data,status=200) {
+  return Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
+}
+export function protect(name, handler, options={}) {
+  return {async fetch(request,env,ctx) {
+    const url = new URL(request.url);
+    if (url.hostname !== name+'.ciel.party') return json({error:'not_found'},404);
+    if (request.method !== 'GET') return json({error:'method_not_allowed'},405);
+    if (url.pathname === '/manifest.json') return json(manifest(name,options));
+    const denied = await guard(request);
+    if (denied) return denied;
+    try { return await handler(request,env,ctx); }
+    catch { return json({error:'upstream_unavailable'},502); }
+  }};
+}
