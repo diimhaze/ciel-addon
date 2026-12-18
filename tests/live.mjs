@@ -36,11 +36,21 @@ for (const name of hosts) {
       let body='';res.setEncoding('utf8');res.on('data',c=>body+=c);res.on('end',()=>resolve({status:res.statusCode,body}));
     });req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',reject);
   });
-  const path=search ? (name==='signature'?'/v1/health':'/search?q=Radiohead'+quality) : '/nonexistent';
+  if (name==='signature' && search) {
+    const health=await get('/v1/health');
+    if (health.status!==200) throw Error('Signature health HTTP '+health.status);
+  }
+  const path=search ? (name==='signature'?'/v1/signatures?artist=Michael%20Jackson':'/search?q=Radiohead'+quality) : '/nonexistent';
   const r=await get(path);
   const body=r.body;
   let count;
   try { count=JSON.parse(body).tracks?.length; } catch {}
+  if (name==='signature' && search) {
+    let signatures;
+    try { signatures=JSON.parse(body).signatures; } catch {}
+    if (!Array.isArray(signatures) || !signatures.some(s=>s.asset?.url?.startsWith('https://'))) process.exitCode=1;
+    else console.log(name,'signatures',signatures.length);
+  }
   console.log(name,r.status,body.includes('ciel_auth')?'AUTH REJECTED':'authenticated',count===undefined?'':'tracks='+count);
   if (r.status >= 400 && search) console.log('Search unavailable:', r.status);
   if (checkStream && name !== 'signature' && !(count > 0)) process.exitCode=1;
