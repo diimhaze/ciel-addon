@@ -162,7 +162,7 @@ index ae9f78d..7b54ac3 100644
      private const val PREFIX = "src:"
      private const val SEPARATOR = "::"
 diff --git a/apps/android/src/main/java/app/ciel/haze/data/sources/addon/AddonAuth.kt b/apps/android/src/main/java/app/ciel/haze/data/sources/addon/AddonAuth.kt
-index bb3617f..588536f 100644
+index bb3617f..38d5714 100644
 --- a/apps/android/src/main/java/app/ciel/haze/data/sources/addon/AddonAuth.kt
 +++ b/apps/android/src/main/java/app/ciel/haze/data/sources/addon/AddonAuth.kt
 @@ -37,7 +37,6 @@ object AddonAuth {
@@ -173,7 +173,20 @@ index bb3617f..588536f 100644
  
      private const val REFRESH_BEFORE_MS = 5 * 60_000L
  
-@@ -118,6 +117,8 @@ object AddonAuth {
+@@ -114,10 +113,21 @@ object AddonAuth {
+         TrackLog.i(TAG, "addon auth: tester code ${if (code.isEmpty()) "removed" else "saved"}")
+     }
+ 
++    suspend fun pairDevice(raw: String) {
++        val code = normalizeTesterCode(raw)
++        require(code.length == 25) { "Enter a 25-character pairing code" }
++        mutex.withLock {
++            val fresh = attest(code)
++            saveSession(fresh)
++        }
++    }
++
+     internal fun normalizeTesterCode(raw: String?): String =
          raw.orEmpty().uppercase().filter { it in 'A'..'Z' || it in '0'..'9' }
  
      private const val TESTER_KEY = "code"
@@ -182,7 +195,40 @@ index bb3617f..588536f 100644
  
      fun rejectionMessage(code: String?): String = when (code) {
          "stale_proof" -> "This addon rejected the request because this phone's clock is wrong"
-@@ -166,7 +167,7 @@ object AddonAuth {
+@@ -147,26 +157,30 @@ object AddonAuth {
+                 Refusal(message, System.currentTimeMillis() + TRANSIENT_BACKOFF_MS, transient = true)
+                     .also { refusal = it }.raise()
+             }
+-            refusal = null
+-            session?.let { old -> if (old.alias != fresh.alias) deleteKey(old.alias) }
+-            session = fresh
+-            proofs.clear()
+-            prefs?.edit()
+-                ?.putString("token", fresh.token)
+-                ?.putString("alias", fresh.alias)
+-                ?.putLong("expiresAt", fresh.expiresAtMs)
+-                ?.putLong("clockOffset", clockOffsetMs)
+-                ?.apply()
++            saveSession(fresh)
+             fresh
+         }
+     }
+ 
++    private fun saveSession(fresh: Session) {
++        refusal = null
++        session?.let { old -> if (old.alias != fresh.alias) deleteKey(old.alias) }
++        session = fresh
++        proofs.clear()
++        prefs?.edit()
++            ?.putString("token", fresh.token)
++            ?.putString("alias", fresh.alias)
++            ?.putLong("expiresAt", fresh.expiresAtMs)
++            ?.putLong("clockOffset", clockOffsetMs)
++            ?.apply()
++    }
++
+     private fun drop(s: Session) {
+         if (session === s) {
              session = null
              prefs?.edit()?.clear()?.apply()
          }
@@ -191,7 +237,7 @@ index bb3617f..588536f 100644
      }
  
      private class AttestRefused(message: String, val backoffMs: Long = REFUSED_BACKOFF_MS) : Exception(message)
-@@ -175,47 +176,56 @@ object AddonAuth {
+@@ -175,47 +189,56 @@ object AddonAuth {
  
      @Serializable private data class ChallengeResponse(val challenge: String, val serverTime: Long)
  
@@ -205,13 +251,14 @@ index bb3617f..588536f 100644
  
      @Serializable private data class ServiceError(val error: String = "", val message: String = "")
  
-     private suspend fun attest(): Session = withContext(Dispatchers.IO) {
+-    private suspend fun attest(): Session = withContext(Dispatchers.IO) {
++    private suspend fun attest(pairCode: String? = null): Session = withContext(Dispatchers.IO) {
          val base = BuildConfig.ADDON_AUTH_URL
 -        if (base.isBlank()) throw AttestRefused("This build of Ciel has no addon verification service configured")
 +        if (base.isBlank()) throw AttestRefused("Ciel addon verification is not configured")
 +        val previousAlias = testerPrefs?.getString(PAIRED_ALIAS_KEY, null)
 +        val paired = previousAlias != null && runCatching { keyStore().containsAlias(previousAlias) }.getOrDefault(false)
-+        val code = testerPrefs?.getString(TESTER_KEY, null).orEmpty()
++        val code = pairCode ?: testerPrefs?.getString(TESTER_KEY, null).orEmpty()
 +        val pairing = code.length == 25
 +        if (!paired && !pairing) throw AttestRefused("Enter your Ciel device pairing code in Settings")
          val started = System.currentTimeMillis()
@@ -275,7 +322,7 @@ index bb3617f..588536f 100644
              throw e
          }
      }
-@@ -239,18 +249,6 @@ object AddonAuth {
+@@ -239,18 +262,6 @@ object AddonAuth {
  
      private fun keyStore(): KeyStore = KeyStore.getInstance(KEYSTORE).apply { load(null) }
  
@@ -294,7 +341,7 @@ index bb3617f..588536f 100644
      private fun deleteKey(alias: String) {
          runCatching { keyStore().deleteEntry(alias) }
      }
-@@ -307,6 +305,6 @@ object AddonAuth {
+@@ -307,6 +318,6 @@ object AddonAuth {
      }
  
      private val client: OkHttpClient by lazy {
@@ -303,10 +350,10 @@ index bb3617f..588536f 100644
      }
  }
 diff --git a/apps/android/src/main/java/app/ciel/haze/ui/screens/SourcesScreen.kt b/apps/android/src/main/java/app/ciel/haze/ui/screens/SourcesScreen.kt
-index 5897ddd..8257803 100644
+index 5897ddd..4c7147d 100644
 --- a/apps/android/src/main/java/app/ciel/haze/ui/screens/SourcesScreen.kt
 +++ b/apps/android/src/main/java/app/ciel/haze/ui/screens/SourcesScreen.kt
-@@ -100,6 +100,35 @@ fun SourcesScreen(
+@@ -100,6 +100,33 @@ fun SourcesScreen(
      modifier: Modifier = Modifier,
  ) {
      val context = LocalContext.current
@@ -325,14 +372,12 @@ index 5897ddd..8257803 100644
 +                    pairing = true
 +                    pairScope.launch {
 +                        val result = withContext(Dispatchers.IO) { runCatching {
-+                            app.ciel.haze.data.sources.addon.AddonAuth.setTesterCode(pairCode)
-+                            app.ciel.haze.data.sources.addon.AddonAuth.headersFor("flachires.ciel.party")
++                            app.ciel.haze.data.sources.addon.AddonAuth.pairDevice(pairCode)
 +                        } }
 +                        pairing = false
 +                        result.onSuccess { pairCode = ""; showPairing = false
 +                            android.widget.Toast.makeText(context, "Device paired", android.widget.Toast.LENGTH_SHORT).show() }
 +                            .onFailure {
-+                                app.ciel.haze.data.sources.addon.AddonAuth.setTesterCode(null)
 +                                android.widget.Toast.makeText(context, it.message ?: "Pairing failed", android.widget.Toast.LENGTH_LONG).show()
 +                            }
 +                    }
@@ -342,7 +387,7 @@ index 5897ddd..8257803 100644
      val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
      var showNeteaseAccount by remember { mutableStateOf(false) }
      if (showNeteaseAccount) {
-@@ -227,6 +256,8 @@ fun SourcesScreen(
+@@ -227,6 +254,8 @@ fun SourcesScreen(
              AddSourceRow(
                  onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
              )
