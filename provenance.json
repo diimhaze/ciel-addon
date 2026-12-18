@@ -6,5 +6,6 @@
   "flaclo": {"repo":"Unknown2077/bitchord-flac-addon","revision":"b3cccc3fea7d3b46cc6777dfef59861b96b53d46"},
   "trueloss": {"repo":"OreoMuncher45/bitchord-flac-addon","revision":"fd7673c18f29b6c92513ef0869500305575705cc"},
   "selfflac": {"repo":"rairulyle/bitchord-selfhosted-addon","revision":"1b3747c0465810326c88ef899a85b685133921ce"},
-  "loless": {"repo":"shivamsingh-07/lossless-addon","revision":"4e1506fa430aab2f7cb7c6313bc7518a858b02e0"}
+  "loless": {"repo":"shivamsingh-07/lossless-addon","revision":"4e1506fa430aab2f7cb7c6313bc7518a858b02e0"},
+  "flawwless": {"repo":"layzxz/bitchord-flac-addon","revision":"573efc8650eb1d44dd8646c8a4f5bf4a3ee6dc88","license":"No license detected","implementation":"Independent Cloudflare Worker port"}
 }

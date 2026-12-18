@@ -1,6 +1,6 @@
 import { build } from 'esbuild';
 import { mkdir } from 'node:fs/promises';
-const names=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless'];
+const names=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless','flawwless'];
 await mkdir('dist',{recursive:true});
 for (const name of names) {
   const ext=['monochrome','loless'].includes(name)?'ts':'js';

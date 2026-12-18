@@ -15,7 +15,7 @@ async function session(path,extra={}) {
 const {token}=await session('/v1/pair',{code});
 console.log('Test device id:',hash(JSON.stringify({kty,crv,x,y})));
 await session('/v1/session');
-const hosts=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless'];
+const hosts=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless','flawwless'];
 const checkMedia=Boolean(process.env.CIEL_TEST_MEDIA || process.env.CIEL_TEST_LOSSLESS);
 const checkStream=Boolean(process.env.CIEL_TEST_STREAM || checkMedia);
 const search=Boolean(process.env.CIEL_TEST_SEARCH || checkStream);
@@ -40,7 +40,7 @@ for (const name of hosts) {
     const health=await get('/v1/health');
     if (health.status!==200) throw Error('Signature health HTTP '+health.status);
   }
-  const path=search ? (name==='signature'?'/v1/signatures?artist=Michael%20Jackson':'/search?q=Radiohead'+quality) : '/nonexistent';
+  const path=search ? (name==='signature'?'/v1/signatures?artist=Michael%20Jackson':'/search?q='+encodeURIComponent(process.env.CIEL_TEST_QUERY || 'Radiohead')+quality) : '/nonexistent';
   const r=await get(path);
   const body=r.body;
   let count;

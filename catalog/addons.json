@@ -5,109 +5,428 @@
       "id": "flachires",
       "name": "Ciel FLAC Hi-Res",
       "description": "Search Qobuz and Tidal, with a labeled FLAClo fallback when unavailable.",
-      "tags": ["music", "flac", "hi-res", "qobuz", "tidal"],
+      "tags": [
+        "music",
+        "flac",
+        "hi-res",
+        "qobuz",
+        "tidal"
+      ],
       "url": "https://flachires.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["QOBUZ_APP_ID", "QOBUZ_USER_TOKEN", "QOBUZ_APP_SECRET", "TIDAL_ACCESS_TOKEN", "TIDAL_COUNTRY", "FLACLO"]
+      "configuration": [
+        "QOBUZ_APP_ID",
+        "QOBUZ_USER_TOKEN",
+        "QOBUZ_APP_SECRET",
+        "TIDAL_ACCESS_TOKEN",
+        "TIDAL_COUNTRY",
+        "FLACLO"
+      ],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Qobuz",
+          "url": "https://www.qobuz.com/api.json/0.2/"
+        },
+        {
+          "name": "Tidal",
+          "url": "https://api.tidal.com/v1/"
+        },
+        {
+          "name": "Ciel FLAClo fallback",
+          "url": "https://flaclo.ciel.party"
+        }
+      ],
+      "extractor": "Qobuz signed track/getFileUrl and Tidal playback manifest; FLAClo service binding on failure."
     },
     {
       "id": "signature",
       "name": "Ciel Artist Signatures",
       "description": "Find documented artist signature artwork for Ciel.",
-      "tags": ["artists", "signatures", "artwork"],
+      "tags": [
+        "artists",
+        "signatures",
+        "artwork"
+      ],
       "url": "https://signature.ciel.party",
       "type": "artist-metadata",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": []
+      "configuration": [],
+      "version": "2.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Wikidata",
+          "url": "https://www.wikidata.org/w/api.php"
+        },
+        {
+          "name": "Wikimedia Commons",
+          "url": "https://commons.wikimedia.org/w/api.php"
+        },
+        {
+          "name": "Signature asset archive",
+          "url": "https://github.com/itsmeadarsh2008/signature-archive"
+        }
+      ],
+      "extractor": "No audio extraction. Resolves documented signature artwork from the asset archive, Wikidata and Commons."
     },
     {
       "id": "monochrome",
       "name": "Ciel Monochrome",
       "description": "Search a Monochrome-compatible source for lossless audio.",
-      "tags": ["music", "lossless", "monochrome"],
+      "tags": [
+        "music",
+        "lossless",
+        "monochrome"
+      ],
       "url": "https://monochrome.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["MONOCHROME_BASE_URL", "FLACLO"]
+      "configuration": [
+        "MONOCHROME_BASE_URL",
+        "FLACLO"
+      ],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Monochrome API",
+          "url": "https://monochrome-api.samidy.com"
+        },
+        {
+          "name": "Monochrome index fallback",
+          "url": "https://tracks.monochrome.st"
+        },
+        {
+          "name": "Arcod fallback",
+          "url": "https://arcod.xyz"
+        },
+        {
+          "name": "Pencari fallback",
+          "url": "https://stream.pencarimovie.com"
+        },
+        {
+          "name": "Ciel FLAClo fallback",
+          "url": "https://flaclo.ciel.party"
+        }
+      ],
+      "extractor": "Monochrome search and stream manifests; matching-recording fallback through Arcod, Pencari and FLAClo."
     },
     {
       "id": "hires",
       "name": "Ciel Hi-Res",
       "description": "Search multiple providers for high-resolution audio.",
-      "tags": ["music", "lossless", "hi-res"],
+      "tags": [
+        "music",
+        "lossless",
+        "hi-res"
+      ],
       "url": "https://hires.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
-      "settings": [{"key": "quality", "default": "lossless", "options": ["lossless", "high", "low"]}],
-      "configuration": []
+      "settings": [
+        {
+          "key": "quality",
+          "default": "lossless",
+          "options": [
+            "lossless",
+            "high",
+            "low"
+          ]
+        }
+      ],
+      "configuration": [],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Arcod",
+          "url": "https://arcod.xyz"
+        },
+        {
+          "name": "Pencari",
+          "url": "https://stream.pencarimovie.com"
+        }
+      ],
+      "extractor": "Arcod and Pencari search and stream APIs, with audio-header probing and matching-recording fallback."
     },
     {
       "id": "flaclo",
       "name": "Ciel FLAClo",
       "description": "Find FLAC streams with selectable quality preferences.",
-      "tags": ["music", "flac", "lossless", "hi-res"],
+      "tags": [
+        "music",
+        "flac",
+        "lossless",
+        "hi-res"
+      ],
       "url": "https://flaclo.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
-      "settings": [{"key": "quality", "default": "auto", "options": ["auto", "lossless", "hires", "strict"]}],
-      "configuration": ["MEDIA_KEY"]
+      "settings": [
+        {
+          "key": "quality",
+          "default": "auto",
+          "options": [
+            "auto",
+            "lossless",
+            "hires",
+            "strict"
+          ]
+        }
+      ],
+      "configuration": [
+        "MEDIA_KEY"
+      ],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "GD Studio",
+          "url": "https://music-api.gdstudio.xyz/api.php"
+        },
+        {
+          "name": "NetEase",
+          "url": "https://music.163.com"
+        },
+        {
+          "name": "Kuwo",
+          "url": "https://search.kuwo.cn"
+        },
+        {
+          "name": "Kugou",
+          "url": "https://mobiles.kugou.com"
+        },
+        {
+          "name": "Internet Archive",
+          "url": "https://archive.org"
+        },
+        {
+          "name": "Monochrome",
+          "url": "https://tracks.monochrome.st"
+        },
+        {
+          "name": "Pencari",
+          "url": "https://stream.pencarimovie.com"
+        },
+        {
+          "name": "NetEase KXWA mirror",
+          "url": "https://yy.kxwa.top/lx/api"
+        },
+        {
+          "name": "NetEase Bileizhen mirror",
+          "url": "https://api.bileizhen.top/api/netease"
+        },
+        {
+          "name": "NetEase JFJT mirror",
+          "url": "https://dm.jfjt.cc/Song_V1"
+        },
+        {
+          "name": "NetEase Qijieya mirror",
+          "url": "https://api.qijieya.cn/meting"
+        },
+        {
+          "name": "Kuwo Haitangw mirror",
+          "url": "https://musicapi.haitangw.net/music/kw.php"
+        },
+        {
+          "name": "Kuwo NxinXZ mirror",
+          "url": "https://music.nxinxz.com/kw.php"
+        }
+      ],
+      "extractor": "Multi-source API resolution with FLAC probing, failover and signed proxy playback where needed. Optional sources depend on configuration."
     },
     {
       "id": "trueloss",
       "name": "Ciel TrueLoss",
       "description": "Search Tidal and Internet Archive audio sources.",
-      "tags": ["music", "lossless", "tidal", "internet-archive"],
+      "tags": [
+        "music",
+        "lossless",
+        "tidal",
+        "internet-archive"
+      ],
       "url": "https://trueloss.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": []
+      "configuration": [],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Tidal via Monochrome",
+          "url": "https://tracks.monochrome.st"
+        },
+        {
+          "name": "Internet Archive",
+          "url": "https://archive.org"
+        }
+      ],
+      "extractor": "Monochrome track URLs and Internet Archive file metadata with FLAC stream-info probing."
     },
     {
       "id": "selfflac",
       "name": "Ciel Self FLAC",
       "description": "Browse and play audio from a self-hosted music library.",
-      "tags": ["music", "self-hosted", "subsonic", "jellyfin", "plex"],
+      "tags": [
+        "music",
+        "self-hosted",
+        "subsonic",
+        "jellyfin",
+        "plex"
+      ],
       "url": "https://selfflac.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["SELFFLAC_HOSTNAME", "SERVER_TYPE", "SERVER_URL", "SERVER_USER", "SERVER_PASSWORD", "MEDIA_KEY"]
+      "configuration": [
+        "SELFFLAC_HOSTNAME",
+        "SERVER_TYPE",
+        "SERVER_URL",
+        "SERVER_USER",
+        "SERVER_PASSWORD",
+        "MEDIA_KEY"
+      ],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Configured Subsonic, Jellyfin or Plex server",
+          "url": null
+        }
+      ],
+      "extractor": "Server API search and raw audio endpoints. Checks audio headers and signs temporary playback URLs."
     },
     {
       "id": "loless",
       "name": "Ciel LoLess",
       "description": "Search compatible providers for lossless audio.",
-      "tags": ["music", "lossless", "multi-provider"],
+      "tags": [
+        "music",
+        "lossless",
+        "multi-provider"
+      ],
       "url": "https://loless.ciel.party",
       "type": "audio",
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["TRACK_ID_SECRET", "MONOCHROME_BASE_URL", "INSTABLE_BASE_URL", "FLACLO"]
+      "configuration": [
+        "TRACK_ID_SECRET",
+        "MONOCHROME_BASE_URL",
+        "INSTABLE_BASE_URL",
+        "FLACLO"
+      ],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Monochrome API",
+          "url": "https://tracks.monochrome.st"
+        },
+        {
+          "name": "Instable",
+          "url": "https://instable.arcod.xyz"
+        },
+        {
+          "name": "Ciel FLAClo fallback",
+          "url": "https://flaclo.ciel.party"
+        },
+        {
+          "name": "Arcod fallback",
+          "url": "https://arcod.xyz"
+        },
+        {
+          "name": "Pencari fallback",
+          "url": "https://stream.pencarimovie.com"
+        }
+      ],
+      "extractor": "Monochrome and Instable provider APIs, FLAC probing and matching-recording fallbacks."
     },
     {
       "id": "flawwless",
       "name": "Ciel Flawwless",
-      "description": "Planned Ciel addon. Provider and capabilities await confirmation.",
-      "tags": ["ciel", "addon"],
-      "url": null,
-      "type": "unconfirmed",
-      "status": "awaiting-upstream",
+      "description": "Find and play Internet Archive FLAC recordings with quality preferences.",
+      "tags": [
+        "music",
+        "flac",
+        "lossless",
+        "internet-archive"
+      ],
+      "url": "https://flawwless.ciel.party",
+      "type": "audio",
+      "status": "deployed",
       "authentication": "ciel-device-pairing",
-      "settings": [],
-      "configuration": []
+      "settings": [
+        {
+          "key": "quality",
+          "default": "lossless",
+          "options": [
+            "lossless",
+            "high",
+            "low"
+          ]
+        }
+      ],
+      "configuration": [],
+      "version": "1.0.0",
+      "supportedClients": [
+        "Ciel Android",
+        "Ciel Android TV",
+        "Ciel Desktop"
+      ],
+      "sources": [
+        {
+          "name": "Internet Archive",
+          "url": "https://archive.org"
+        }
+      ],
+      "extractor": "Internet Archive advanced search and item metadata, with FLAC STREAMINFO probing and rendition selection."
     }
   ]
 }

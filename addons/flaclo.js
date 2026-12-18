@@ -1,6 +1,7 @@
 import upstream from '../upstream/flaclo/src/index.js';
 import { guard, b64, unb64 } from '../shared/auth.js';
 import { manifest, json } from '../shared/worker.js';
+import { landing } from '../shared/landing.js';
 const enc=new TextEncoder();
 async function key(env) {
   if (!env.MEDIA_KEY) throw Error('media key missing');
@@ -19,6 +20,7 @@ async function handleFlaclo(request,env,ctx,internal=false) {
       return upstream.fetch(new Request(url,request),env,ctx);
     }
     if (request.method !== 'GET') return json({error:'method_not_allowed'},405);
+    if (!internal && url.pathname === '/') return landing('flaclo');
     if (url.pathname === '/manifest.json') return json(manifest('flaclo',{
   settings:[{key:'quality',default:'auto',options:[
     {value:'auto',label:'Auto'},{value:'lossless',label:'Lossless'},

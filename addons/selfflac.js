@@ -2,6 +2,7 @@ import { verify, b64, unb64 } from '../shared/auth.js';
 import { manifest, json } from '../shared/worker.js';
 import { detectAudioFormat } from '../shared/audio-probe.js';
 import { selfFlacHostname } from '../shared/selfflac-host.js';
+import { landing } from '../shared/landing.js';
 const enc = new TextEncoder();
 async function mediaKey(env) {
   if (!env.MEDIA_KEY) throw Error('not configured');
@@ -70,6 +71,7 @@ export default {async fetch(request,env) {
   let hostname;
   try { hostname=selfFlacHostname(env.SELFFLAC_HOSTNAME); } catch { return json({error:'invalid_configuration'},503); }
   if (u.hostname !== hostname || request.method !== 'GET') return json({error:'not_found'},404);
+  if (u.pathname === '/') return landing('selfflac');
   if (u.pathname === '/manifest.json') return json(manifest('selfflac'));
   try {
     if (u.pathname.startsWith('/media/')) {

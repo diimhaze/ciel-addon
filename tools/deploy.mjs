@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {api,accountPath,zone,database} from './cloudflare.mjs';
 import {selfFlacHostname} from '../shared/selfflac-host.js';
-const names=['addon-auth','flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless'];
+const names=['addon-auth','flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless','flawwless'];
 const selected=process.argv.slice(2);
 if (!selected.length || selected.some(n=>!names.includes(n))) throw Error('Pass one or more names: '+names.join(', '));
 if (!zone || (selected.includes('addon-auth') && !database)) throw Error('Set CLOUDFLARE_ZONE_ID and, for auth, CLOUDFLARE_D1_ID');

@@ -4,7 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 export function manifestErrors(addon, manifest) {
   const errors = [];
-  for (const key of ['name', 'description', 'tags']) {
+  for (const key of ['name', 'description', 'tags', 'version', 'supportedClients', 'sources', 'extractor']) {
     if (!isDeepStrictEqual(manifest[key], addon[key])) errors.push(`${key} differs from catalog`);
   }
   if (addon.authentication === 'ciel-device-pairing' && manifest.cielAuth !== true) {

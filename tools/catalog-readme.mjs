@@ -11,12 +11,14 @@ const escape = value => String(value).replaceAll('|', '\\|').replaceAll('\n', ' 
 const rows = catalog.addons.map(addon => {
   const name = addon.url ? `[${escape(addon.name)}](${addon.url})` : escape(addon.name);
   const settings = addon.settings.map(s => `${s.key} (${s.options.join(', ')}; default ${s.default})`).join('<br>');
+  const sources = addon.sources.map(s => s.url ? `[${escape(s.name)}](${s.url})` : escape(s.name)).join(', ');
   return [name, escape(addon.description), addon.tags.map(escape).join(', '),
+    escape(addon.version), addon.supportedClients.map(escape).join(', '), sources, escape(addon.extractor),
     escape(addon.type), escape(addon.status), escape(addon.authentication),
     escape(settings || '—'), addon.configuration.map(escape).join(', ') || '—'].join(' | ');
 });
-const table = [start, '| Add-on | Description | Tags | Type | Status | Authentication | Settings | Configuration keys |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- |', ...rows.map(row => `| ${row} |`), end].join(newline);
+const table = [start, '| Add-on | Description | Tags | Version | Supported clients | Sources | Extraction method | Type | Status | Authentication | Settings | Configuration keys |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |', ...rows.map(row => `| ${row} |`), end].join(newline);
 const first = content.indexOf(start);
 const last = content.indexOf(end);
 if (first < 0 || last < first) throw Error('README catalog markers are missing');
