@@ -1,6 +1,10 @@
 import { guard } from './auth.js';
+import catalog from '../catalog/addons.json' with { type: 'json' };
 export function manifest(name, options={}) {
-  return {id:'party.ciel.'+name,name:'Ciel '+name,version:'1.0.0',resources:['search','stream'],cielAuth:true,allowDownloads:false,...options};
+  const addon=catalog.addons.find(item=>item.id===name);
+  if (!addon || addon.status !== 'deployed') throw Error('Addon is not registered for deployment: '+name);
+  return {id:'party.ciel.'+name,name:addon.name,description:addon.description,tags:addon.tags,
+    version:'1.0.0',resources:['search','stream'],cielAuth:true,allowDownloads:false,...options};
 }
 export function json(data,status=200) {
   return Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});

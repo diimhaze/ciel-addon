@@ -4,6 +4,8 @@ Cloudflare Workers and source backups for Ciel Android and Ciel Desktop.
 
 The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs, status, authentication, settings and configuration keys. Flawwless is listed as planned until its upstream source is confirmed.
 
+Audio Worker manifests read their names, descriptions and tags from this catalog. To onboard Flawwless, confirm the upstream repository or API, its license and its settings, then add its Worker and deployment entry. Planned entries cannot produce a public manifest.
+
 | Host | Upstream snapshot |
 | --- | --- |
 | flachires.ciel.party | [confnameless/confih-addon](https://github.com/confnameless/confih-addon) |
