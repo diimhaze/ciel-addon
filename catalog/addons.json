@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "addons": [
+    {
+      "id": "flachires",
+      "name": "Ciel FLAC Hi-Res",
+      "description": "Search and play Qobuz and Tidal audio through Ciel.",
+      "tags": ["music", "flac", "hi-res", "qobuz", "tidal"],
+      "url": "https://flachires.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": ["QOBUZ_APP_ID", "QOBUZ_USER_TOKEN", "QOBUZ_APP_SECRET", "TIDAL_ACCESS_TOKEN", "TIDAL_COUNTRY"]
+    },
+    {
+      "id": "signature",
+      "name": "Ciel Artist Signatures",
+      "description": "Find documented artist signature artwork for Ciel.",
+      "tags": ["artists", "signatures", "artwork"],
+      "url": "https://signature.ciel.party",
+      "type": "artist-metadata",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": []
+    },
+    {
+      "id": "monochrome",
+      "name": "Ciel Monochrome",
+      "description": "Search a Monochrome-compatible source for lossless audio.",
+      "tags": ["music", "lossless", "monochrome"],
+      "url": "https://monochrome.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": ["MONOCHROME_BASE_URL"]
+    },
+    {
+      "id": "hires",
+      "name": "Ciel Hi-Res",
+      "description": "Search multiple providers for high-resolution audio.",
+      "tags": ["music", "lossless", "hi-res"],
+      "url": "https://hires.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [{"key": "quality", "default": "lossless", "options": ["lossless", "high", "low"]}],
+      "configuration": []
+    },
+    {
+      "id": "flaclo",
+      "name": "Ciel FLAClo",
+      "description": "Find FLAC streams with selectable quality preferences.",
+      "tags": ["music", "flac", "lossless", "hi-res"],
+      "url": "https://flaclo.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [{"key": "quality", "default": "auto", "options": ["auto", "lossless", "hires", "strict"]}],
+      "configuration": ["MEDIA_KEY"]
+    },
+    {
+      "id": "trueloss",
+      "name": "Ciel TrueLoss",
+      "description": "Search Tidal and Internet Archive audio sources.",
+      "tags": ["music", "lossless", "tidal", "internet-archive"],
+      "url": "https://trueloss.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": []
+    },
+    {
+      "id": "selfflac",
+      "name": "Ciel Self FLAC",
+      "description": "Browse and play audio from a self-hosted music library.",
+      "tags": ["music", "self-hosted", "subsonic", "jellyfin", "plex"],
+      "url": "https://selfflac.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": ["SERVER_TYPE", "SERVER_URL", "SERVER_USER", "SERVER_PASSWORD", "MEDIA_KEY"]
+    },
+    {
+      "id": "loless",
+      "name": "Ciel LoLess",
+      "description": "Search compatible providers for lossless audio.",
+      "tags": ["music", "lossless", "multi-provider"],
+      "url": "https://loless.ciel.party",
+      "type": "audio",
+      "status": "deployed",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": ["TRACK_ID_SECRET", "MONOCHROME_BASE_URL", "INSTABLE_BASE_URL"]
+    },
+    {
+      "id": "flawwless",
+      "name": "Ciel Flawwless",
+      "description": "Planned Ciel addon. Provider and capabilities await confirmation.",
+      "tags": ["ciel", "addon"],
+      "url": null,
+      "type": "unconfirmed",
+      "status": "awaiting-upstream",
+      "authentication": "ciel-device-pairing",
+      "settings": [],
+      "configuration": []
+    }
+  ]
+}

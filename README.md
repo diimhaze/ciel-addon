@@ -2,6 +2,8 @@
 
 Cloudflare Workers and source backups for Ciel Android and Ciel Desktop.
 
+The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs, status, authentication, settings and configuration keys. Flawwless is listed as planned until its upstream source is confirmed.
+
 | Host | Upstream snapshot |
 | --- | --- |
 | flachires.ciel.party | [confnameless/confih-addon](https://github.com/confnameless/confih-addon) |
