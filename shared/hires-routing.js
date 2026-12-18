@@ -1,7 +1,7 @@
 import { b64, unb64 } from './auth.js';
 
 const providers = new Set(['ar', 'pm']);
-const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30})$/.test(id);
+const validId = id => typeof id === 'string' && /^(ar:\d{1,20}|pm:[A-Za-z0-9_-]{3,40}|mono:\d{1,30}|flaclo:[A-Za-z0-9_-]{1,1500})$/.test(id);
 const normalize = text => String(text || '').normalize('NFKD').toLowerCase()
   .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
@@ -13,7 +13,7 @@ export function encodeTrack(track) {
 }
 
 export function decodeTrack(id) {
-  if (typeof id !== 'string' || !id.startsWith('v1.') || id.length > 1600) return null;
+  if (typeof id !== 'string' || !id.startsWith('v1.') || id.length > 3000) return null;
   try {
     const [source, title, artist, duration] = JSON.parse(new TextDecoder().decode(unb64(id.slice(3))));
     if (!validId(source) || typeof title !== 'string' || title.length > 200 ||

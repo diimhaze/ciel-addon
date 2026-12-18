@@ -16,7 +16,10 @@ const {token}=await session('/v1/pair',{code});
 console.log('Test device id:',hash(JSON.stringify({kty,crv,x,y})));
 await session('/v1/session');
 const hosts=['flachires','signature','monochrome','hires','flaclo','trueloss','selfflac','loless'];
-const search=Boolean(process.env.CIEL_TEST_SEARCH || process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA);
+const checkMedia=Boolean(process.env.CIEL_TEST_MEDIA || process.env.CIEL_TEST_LOSSLESS);
+const checkStream=Boolean(process.env.CIEL_TEST_STREAM || checkMedia);
+const search=Boolean(process.env.CIEL_TEST_SEARCH || checkStream);
+const quality=process.env.CIEL_TEST_QUALITY ? '&quality='+encodeURIComponent(process.env.CIEL_TEST_QUALITY) : '';
 const selected=process.env.CIEL_TEST_NAMES?.split(',').map(name=>name.trim());
 if (selected?.some(name=>!hosts.includes(name))) throw Error('Unknown CIEL_TEST_NAMES entry');
 for (const name of hosts) {
@@ -33,30 +36,39 @@ for (const name of hosts) {
       let body='';res.setEncoding('utf8');res.on('data',c=>body+=c);res.on('end',()=>resolve({status:res.statusCode,body}));
     });req.on('timeout',()=>req.destroy(Error('timeout')));req.on('error',reject);
   });
-  const path=search ? (name==='signature'?'/v1/health':'/search?q=Radiohead') : '/nonexistent';
+  const path=search ? (name==='signature'?'/v1/health':'/search?q=Radiohead'+quality) : '/nonexistent';
   const r=await get(path);
   const body=r.body;
   let count;
   try { count=JSON.parse(body).tracks?.length; } catch {}
   console.log(name,r.status,body.includes('ciel_auth')?'AUTH REJECTED':'authenticated',count===undefined?'':'tracks='+count);
   if (r.status >= 400 && search) console.log('Search unavailable:', r.status);
-  if ((process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA) && name !== 'signature' && !(count > 0)) process.exitCode=1;
-  if ((process.env.CIEL_TEST_STREAM || process.env.CIEL_TEST_MEDIA) && count > 0) {
+  if (checkStream && name !== 'signature' && !(count > 0)) process.exitCode=1;
+  if (checkStream && count > 0) {
     const track=JSON.parse(body).tracks[0];
-    const stream=await get('/stream/'+encodeURIComponent(track.id));
-    let mediaUrl, streamError, fallback;
-    try { const payload=JSON.parse(stream.body); mediaUrl=payload.url; streamError=payload.error; fallback=payload.fallback; } catch {}
+    const stream=await get('/stream/'+encodeURIComponent(track.id)+(quality?'?'+quality.slice(1):''));
+    let mediaUrl, streamError, fallback, codec;
+    try { const payload=JSON.parse(stream.body); mediaUrl=payload.url; streamError=payload.error; fallback=payload.fallback; codec=payload.codec || payload.format; } catch {}
     const playable=typeof mediaUrl === 'string' && mediaUrl.startsWith('https://');
     console.log(name,'stream',stream.status,playable?'HTTPS URL':`no HTTPS URL${streamError?' ('+streamError+')':''}`);
     if (!playable && fallback) console.log(name,'fallback',JSON.stringify(fallback));
     if (stream.status !== 200 || !playable) process.exitCode=1;
-    if (playable && process.env.CIEL_TEST_MEDIA) {
+    if (playable && checkMedia) {
       try {
         const media=await fetch(mediaUrl,{headers:{range:'bytes=0-1023'},signal:AbortSignal.timeout(20000)});
         const type=media.headers.get('content-type') || '';
-        console.log(name,'media',media.status,type);
-        if (![200,206].includes(media.status) || !/^audio\//i.test(type)) process.exitCode=1;
-        await media.body?.cancel();
+        const reader=media.body?.getReader();
+        const prefix=[];
+        while (reader && prefix.length < 4) {
+          const {value,done}=await reader.read();
+          if (done) break;
+          prefix.push(...value.slice(0,4-prefix.length));
+        }
+        await reader?.cancel();
+        const flac=String.fromCharCode(...prefix)==='fLaC';
+        console.log(name,'media',media.status,type,flac?'FLAC bytes':'');
+        if (![200,206].includes(media.status) || (!flac && !/^audio\//i.test(type)) ||
+            ((codec?.toLowerCase()==='flac' || process.env.CIEL_TEST_LOSSLESS) && !flac)) process.exitCode=1;
       } catch (error) {
         console.error(name,'media failed:',error.message);
         process.exitCode=1;

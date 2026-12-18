@@ -30,12 +30,25 @@ export default protect('monochrome',async (request,env) => {
       }
       return json({tracks:tracks.filter((t:any)=>t.id || t.trackId).slice(0,15).map(mapTrack)});
     } catch {}
-    const {data}:any = await fetchFromPool(pool,'/search/?s='+encodeURIComponent(q));
-    return json({tracks:(data?.data?.items || data?.items || []).slice(0,15).map(mapTrack)});
+    try {
+      const result:any=await bounded(fetchFromPool(pool,'/search/?s='+encodeURIComponent(q)),4000);
+      if (result) return json({tracks:(result.data?.data?.items || result.data?.items || []).slice(0,15).map(mapTrack)});
+    } catch { /* Try the bound fallback service. */ }
+    if (env.FLACLO) {
+      const result:any=await bounded(createFlacloFallback(env.FLACLO).search(q),10000);
+      if (result?.tracks?.length) return json({tracks:result.tracks.slice(0,15).map((t:any)=>({
+        ...t,source:'FLAClo',id:encodeTrack(t)
+      }))});
+    }
+    return json({error:'providers_unavailable'},503);
   }
   if (url.pathname.startsWith('/stream/')) {
     const raw=decodeURIComponent(url.pathname.slice(8));
     const track=decodeTrack(raw);
+    if (track?.id.startsWith('flaclo:') && env.FLACLO) {
+      const stream=await bounded(createFlacloFallback(env.FLACLO).resolve(track.id),20000);
+      return stream ? json(stream) : json({error:'upstream_unavailable'},502);
+    }
     const id=track?.id.startsWith('mono:') ? track.id.slice(5) : raw;
     if (!/^\d+$/.test(id)) return json({error:'not_found'},404);
     const requested=(url.searchParams.get('quality') || '').toUpperCase();

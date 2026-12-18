@@ -9,6 +9,8 @@ test('track identifiers retain fallback metadata across worker instances',()=>{
   assert.equal(decodeTrack('v1.invalid!'),null);
   assert.equal(decodeTrack('ar:123'),null);
   assert.equal(encodeTrack({id:'td:123'}),'td:123');
+  const flaclo={...track,id:'flaclo:eyJzIjoiZ2QifQ'};
+  assert.deepEqual(decodeTrack(encodeTrack(flaclo)),flaclo);
 });
 
 test('fallback matches the recording and rejects different titles or durations',()=>{
