@@ -3,23 +3,19 @@ import { fetchFromPool } from '../upstream/monochrome/src/pool/fetchFromPool.js'
 import { mapHiFiTrackToAddon } from '../upstream/monochrome/src/transforms/trackMapper.js';
 import { decodeStreamManifest } from '../upstream/monochrome/src/transforms/manifestDecoder.js';
 import { protect, json } from '../shared/worker.js';
+import { providerBase, providerJson, providerTracks } from '../shared/monochrome-provider.js';
 const pool = new InstancePool();
 export default protect('monochrome',async (request,env) => {
   const url = new URL(request.url);
-  const base = new URL(env.MONOCHROME_BASE_URL || 'https://tracks.monochrome.st');
-  if (base.protocol !== 'https:') return json({error:'invalid_provider_configuration'},503);
+  let base: URL;
+  try { base=providerBase(env.MONOCHROME_BASE_URL); }
+  catch { return json({error:'invalid_provider_configuration'},503); }
   if (url.pathname === '/search') {
     const q = (url.searchParams.get('q') || '').trim().slice(0,200);
     if (!q) return json({tracks:[]});
     try {
-      const search = new URL('/search/tracks',base);
-      search.searchParams.set('q',q);
-      search.searchParams.set('limit','15');
-      const r = await fetch(search,{headers:{accept:'application/json'},signal:AbortSignal.timeout(6000)});
-      if (r.ok) {
-        const data:any = await r.json();
-        return json({tracks:(data.tracks || []).slice(0,15).map(mapHiFiTrackToAddon)});
-      }
+      const tracks=await providerTracks(base,q);
+      return json({tracks:tracks.filter((t:any)=>t.id || t.trackId).slice(0,15).map(mapHiFiTrackToAddon)});
     } catch {}
     const {data}:any = await fetchFromPool(pool,'/search/?s='+encodeURIComponent(q));
     return json({tracks:(data?.data?.items || data?.items || []).slice(0,15).map(mapHiFiTrackToAddon)});
@@ -27,12 +23,18 @@ export default protect('monochrome',async (request,env) => {
   if (url.pathname.startsWith('/stream/')) {
     const id = decodeURIComponent(url.pathname.slice(8));
     if (!/^\d+$/.test(id)) return json({error:'not_found'},404);
-    const quality = ['LOSSLESS','HIGH','LOW'].includes(url.searchParams.get('quality') || '') ? url.searchParams.get('quality')! : 'LOSSLESS';
-    if (id.length >= 15) return json({url:new URL('/track/'+id,base).toString(),manifest:'none',encrypted:false});
-    const {data}:any = await fetchFromPool(pool,'/track/?id='+id+'&quality='+quality);
+    const requested=(url.searchParams.get('quality') || '').toUpperCase();
+    const quality = ['LOSSLESS','HIGH','LOW'].includes(requested) ? requested : 'LOSSLESS';
+    let data:any;
+    try { data=await providerJson(base,'/track/',{id,quality}); }
+    catch { ({data}=await fetchFromPool(pool,'/track/?id='+id+'&quality='+quality)); }
     const t = data?.data || data;
+    try {
+      const manifest=JSON.parse(atob(t.manifest));
+      if (manifest.encryptionType && manifest.encryptionType !== 'NONE') return json({error:'encrypted_stream'},404);
+    } catch { return json({error:'invalid_stream_manifest'},502); }
     const decoded = decodeStreamManifest(t.manifest,t.manifestMimeType || '',quality);
-    return decoded.stream ? json(decoded.stream) : json({error:'not_found'},404);
+    return decoded.stream?.url.startsWith('https://') ? json(decoded.stream) : json({error:'not_found'},404);
   }
   return json({error:'not_found'},404);
 });
