@@ -35,7 +35,7 @@
       "status": "deployed",
       "authentication": "ciel-device-pairing",
       "settings": [],
-      "configuration": ["MONOCHROME_BASE_URL"]
+      "configuration": ["MONOCHROME_BASE_URL", "FLACLO"]
     },
     {
       "id": "hires",

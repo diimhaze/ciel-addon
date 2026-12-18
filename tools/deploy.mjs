@@ -6,8 +6,10 @@ if (!selected.length || selected.some(n=>!names.includes(n))) throw Error('Pass 
 if (!zone || (selected.includes('addon-auth') && !database)) throw Error('Set CLOUDFLARE_ZONE_ID and, for auth, CLOUDFLARE_D1_ID');
 for (const name of selected) {
   const script=name==='addon-auth'?'ciel-addon-auth':'ciel-'+name;
+  const bindings=name==='addon-auth' ? [{type:'d1',name:'DB',id:database}] :
+    name==='monochrome' ? [{type:'service',name:'FLACLO',service:'ciel-flaclo',entrypoint:'CielFlacloInternal'}] : [];
   const metadata={main_module:'worker.js',compatibility_date:'2025-09-01',compatibility_flags:['nodejs_compat'],
-    keep_bindings:['secret_text'],...(name==='addon-auth'?{bindings:[{type:'d1',name:'DB',id:database}]}:{})};
+    keep_bindings:['secret_text'],...(bindings.length?{bindings}:{})};
   const form=new FormData();
   form.append('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));
   form.append('worker.js',new Blob([await readFile('dist/'+name+'.js')],{type:'application/javascript+module'}),'worker.js');

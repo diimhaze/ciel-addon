@@ -7,6 +7,7 @@ import { providerBase, providerJson, providerTracks } from '../shared/monochrome
 import { encodeTrack, decodeTrack, bounded, findMatchingStream } from '../shared/hires-routing.js';
 import { arcod } from '../upstream/hires/lib/providers/arcod.js';
 import { pencari } from '../upstream/hires/lib/providers/pencari.js';
+import { createFlacloFallback } from '../shared/flaclo-fallback.js';
 const pool = new InstancePool();
 function mapTrack(item:any) {
   const track=mapHiFiTrackToAddon(item);
@@ -21,7 +22,12 @@ export default protect('monochrome',async (request,env) => {
     const q = (url.searchParams.get('q') || '').trim().slice(0,200);
     if (!q) return json({tracks:[]});
     try {
-      const tracks=await providerTracks(base,q);
+      let tracks:any[];
+      try { tracks=await providerTracks(base,q); }
+      catch (error) {
+        if (env.MONOCHROME_BASE_URL) throw error;
+        tracks=await providerTracks(providerBase('https://tracks.monochrome.st'),q);
+      }
       return json({tracks:tracks.filter((t:any)=>t.id || t.trackId).slice(0,15).map(mapTrack)});
     } catch {}
     const {data}:any = await fetchFromPool(pool,'/search/?s='+encodeURIComponent(q));
@@ -45,8 +51,10 @@ export default protect('monochrome',async (request,env) => {
         if (decoded.stream?.url.startsWith('https://')) return json(decoded.stream);
       }
     } catch { /* Try the same recording on the fallback providers. */ }
-    const fallback=track?.id.startsWith('mono:') ? await findMatchingStream(track,quality,[arcod,pencari]) : null;
-    return fallback ? json(fallback) : json({error:'upstream_unavailable'},502);
+    const diagnostics={};
+    const sources=[arcod,pencari,...(env.FLACLO ? [createFlacloFallback(env.FLACLO)] : [])];
+    const fallback=track?.id.startsWith('mono:') ? await findMatchingStream(track,quality,sources,diagnostics) : null;
+    return fallback ? json(fallback) : json({error:'upstream_unavailable',fallback:diagnostics},502);
   }
   return json({error:'not_found'},404);
 });

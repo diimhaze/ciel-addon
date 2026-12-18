@@ -11,7 +11,7 @@ The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Ciel FLAC Hi-Res](https://flachires.ciel.party) | Search and play Qobuz and Tidal audio through Ciel. | music, flac, hi-res, qobuz, tidal | audio | deployed | ciel-device-pairing | — | QOBUZ_APP_ID, QOBUZ_USER_TOKEN, QOBUZ_APP_SECRET, TIDAL_ACCESS_TOKEN, TIDAL_COUNTRY |
 | [Ciel Artist Signatures](https://signature.ciel.party) | Find documented artist signature artwork for Ciel. | artists, signatures, artwork | artist-metadata | deployed | ciel-device-pairing | — | — |
-| [Ciel Monochrome](https://monochrome.ciel.party) | Search a Monochrome-compatible source for lossless audio. | music, lossless, monochrome | audio | deployed | ciel-device-pairing | — | MONOCHROME_BASE_URL |
+| [Ciel Monochrome](https://monochrome.ciel.party) | Search a Monochrome-compatible source for lossless audio. | music, lossless, monochrome | audio | deployed | ciel-device-pairing | — | MONOCHROME_BASE_URL, FLACLO |
 | [Ciel Hi-Res](https://hires.ciel.party) | Search multiple providers for high-resolution audio. | music, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (lossless, high, low; default lossless) | — |
 | [Ciel FLAClo](https://flaclo.ciel.party) | Find FLAC streams with selectable quality preferences. | music, flac, lossless, hi-res | audio | deployed | ciel-device-pairing | quality (auto, lossless, hires, strict; default auto) | MEDIA_KEY |
 | [Ciel TrueLoss](https://trueloss.ciel.party) | Search Tidal and Internet Archive audio sources. | music, lossless, tidal, internet-archive | audio | deployed | ciel-device-pairing | — | — |
@@ -20,7 +20,7 @@ The [addon catalog](catalog/addons.json) contains short descriptions, tags, URLs
 | Ciel Flawwless | Planned Ciel addon. Provider and capabilities await confirmation. | ciel, addon | unconfirmed | awaiting-upstream | ciel-device-pairing | — | — |
 <!-- catalog:end -->
 
-Edit `catalog/addons.json` and run `npm run catalog:readme` to update this table. Configuration entries are binding names only. Keep their values in Cloudflare secrets.
+Edit `catalog/addons.json` and run `npm run catalog:readme` to update this table. Configuration entries are binding names only. Keep credentials in Cloudflare secrets.
 
 Audio Worker manifests read their names, descriptions and tags from this catalog. To onboard Flawwless, confirm the upstream repository or API, its license and its settings, then add its Worker and deployment entry. Planned entries cannot produce a public manifest.
 
@@ -43,7 +43,7 @@ Run npm ci, npm test and npm run build. The deploy command uploads only the sele
 
 Set CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_ZONE_ID. Set CLOUDFLARE_D1_ID when deploying the authentication Worker. Then run
 
-    node tools/deploy.mjs addon-auth flachires signature monochrome hires flaclo trueloss selfflac loless
+    node tools/deploy.mjs addon-auth flachires signature flaclo monochrome hires trueloss selfflac loless
 
 The existing D1 database is ciel-addon-auth. Its schema is in auth/schema.sql. The auth Worker requires SIGNING_JWK, an Ed25519 private JWK stored as a Cloudflare secret. Preserve it when deploying. Rotating it invalidates existing tokens until clients refresh. The deploy tool preserves secret bindings.
 
@@ -68,7 +68,7 @@ Audio links returned by external providers may be usable outside Ciel while vali
 
 Hi-Res search results carry the metadata needed for cross-provider fallback in their track IDs. The Worker can match the same title, artist and duration after a request reaches a different instance. Older track IDs remain accepted.
 
-Monochrome also tries matching recordings from the Hi-Res providers when its configured service cannot return a playable stream. It requires matching title and artist, with a duration difference of at most five seconds when both durations are available. Older numeric IDs still use the configured service directly.
+Monochrome also tries matching recordings from the Hi-Res providers and FLAClo when its configured service cannot return a playable stream. It requires matching title and artist, with a duration difference of at most five seconds when both durations are available. Older numeric IDs still use the configured service directly. The `FLACLO` service binding calls the private `CielFlacloInternal` entrypoint and permits signed FLAClo media links. Deploy FLAClo before Monochrome.
 
 ## Client changes
 

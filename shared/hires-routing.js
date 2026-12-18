@@ -50,12 +50,23 @@ export async function resolveTrack(track, quality, sources) {
   return match ? bounded(alternate.resolve(match.id, quality), 15000) : null;
 }
 
-export async function findMatchingStream(track, quality, sources) {
+export async function findMatchingStream(track, quality, sources, diagnostics = {}) {
   if (!track?.title || !track?.artist) return null;
   const attempts=sources.map(async source=>{
-    const results=await bounded(source.search(`${track.artist} ${track.title}`,quality),5000);
-    const match=results?.tracks?.find(row=>validId(row.id) && row.id.startsWith(source.id+':') && sameRecording(track,row));
-    return match ? bounded(source.resolve(match.id,quality),12000) : null;
+    const results=await bounded(source.search(`${track.artist} ${track.title}`,quality),source.searchMs || 8000);
+    if (!results) { diagnostics[source.id]='search_unavailable'; return null; }
+    const matches=results.tracks?.filter(row=>(source.validId ? source.validId(row.id) : validId(row.id)) && row.id.startsWith(source.id+':') && sameRecording(track,row)).slice(0,source.maxMatches || 3) || [];
+    if (!matches.length) { diagnostics[source.id]='no_match'; return null; }
+    let stream=null;
+    try {
+      stream=await Promise.any(matches.map(async match=>{
+        const result=await bounded(source.resolve(match.id,quality),source.resolveMs || 16000);
+        if (!result?.url?.startsWith('https://')) throw Error('No playable stream');
+        return result;
+      }));
+    } catch { /* All matching recordings failed. */ }
+    diagnostics[source.id]=stream?.url ? 'resolved' : 'stream_unavailable';
+    return stream;
   });
   try {
     return await Promise.any(attempts.map(async attempt=>{

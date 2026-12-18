@@ -7,7 +7,7 @@ async function key(env) {
   return crypto.subtle.importKey('raw',unb64(env.MEDIA_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 }
 function message(url,exp) { return enc.encode(url.hostname+url.pathname+url.search+'\n'+exp); }
-export default {async fetch(request,env,ctx) {
+async function handleFlaclo(request,env,ctx,internal=false) {
   const url=new URL(request.url);
   if (url.hostname !== 'flaclo.ciel.party') return json({error:'not_found'},404);
   try {
@@ -24,7 +24,8 @@ export default {async fetch(request,env,ctx) {
     {value:'auto',label:'Auto'},{value:'lossless',label:'Lossless'},
     {value:'hires',label:'Hi-Res'},{value:'strict',label:'Strict FLAC'}]}]
     }));
-    const denied=await guard(request);
+    if (internal && url.pathname !== '/search' && !url.pathname.startsWith('/stream/')) return json({error:'not_found'},404);
+    const denied=internal ? null : await guard(request);
     if (denied) return denied;
     if (url.pathname !== '/search' && !url.pathname.startsWith('/stream/')) return json({error:'not_found'},404);
     const response=await upstream.fetch(request,env,ctx);
@@ -41,4 +42,7 @@ export default {async fetch(request,env,ctx) {
     }
     return json(data);
   } catch { return json({error:'upstream_unavailable'},502); }
-}};
+}
+
+export const handleFlacloInternal = (request,env,ctx) => handleFlaclo(request,env,ctx,true);
+export default {fetch:(request,env,ctx)=>handleFlaclo(request,env,ctx)};
