@@ -77,7 +77,7 @@ node integration/apply-pairing.mjs desktop /path/to/Ciel-Desktop
 
 The older `patch-*.mjs` scripts describe the original integration and are superseded by these pairing patches. The clients preserve existing source choices and add missing Ciel sources once. Android and Desktop support pairing. The browser player currently requires the desktop app for add-ons.
 
-The client changes are in [Android PR 203](https://github.com/diimhaze/Ciel/pull/203) and [Desktop PR 185](https://github.com/diimhaze/Ciel-Desktop/pull/185). They require new app releases for installed clients to use pairing. After updating, add audio addons by URL if needed. Signature is configured separately in the app’s artist signature settings. The browser player does not currently support add-ons.
+The initial integrations are in [Android PR 203](https://github.com/diimhaze/Ciel/pull/203) and [Desktop PR 185](https://github.com/diimhaze/Ciel-Desktop/pull/185). [Android PR 205](https://github.com/diimhaze/Ciel/pull/205) adds automatic hardware attestation and configures TV authentication. The Android and TV builds must be signed with the pinned production certificate to verify automatically. The build checks passed, and physical-device attestation still needs verification on a signed release. Existing installations need an updated app release. Signature is configured separately in the app’s artist signature settings. The browser player does not currently support add-ons.
 
 ## Verification
 
