@@ -252,3 +252,17 @@ index 700c0f6..84aff22 100644
      <string name="tester_code_placeholder" translatable="false">XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</string>
      <string name="tester_code_saved" translatable="false">Tester code saved</string>
      <string name="tester_code_removed" translatable="false">Tester code removed</string>
+diff --git a/apps/android/src/test/java/app/ciel/haze/SourcesTest.kt b/apps/android/src/test/java/app/ciel/haze/SourcesTest.kt
+index a99d473..bbdcc5e 100644
+--- a/apps/android/src/test/java/app/ciel/haze/SourcesTest.kt
++++ b/apps/android/src/test/java/app/ciel/haze/SourcesTest.kt
+@@ -513,7 +513,8 @@ class SourcesTest {
+ 
+         val removedOne = first.filterNot { it.baseUrl == SourceRegistry.DEFAULT_ADDONS[1] }
+         val next = SourceRegistry.sourcesForInit(removedOne, forceJioSaavnOff = false)
+-        assertEquals(1, next.count { it.kind == SourceKind.ADDON })
++        assertEquals(SourceRegistry.DEFAULT_ADDONS.size - 1, next.count { it.kind == SourceKind.ADDON })
++        assertFalse(next.any { it.baseUrl == SourceRegistry.DEFAULT_ADDONS[1] })
+     }
+ 
+     @Test

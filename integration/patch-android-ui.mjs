@@ -11,6 +11,9 @@ function replace(s,a,b) {
   return s.replace(a,b);
 }
 const base='apps/android/src/main/java/app/ciel/haze/';
+await edit('apps/android/src/test/java/app/ciel/haze/SourcesTest.kt',s=>replace(s,
+  '        assertEquals(1, next.count { it.kind == SourceKind.ADDON })',
+  '        assertEquals(SourceRegistry.DEFAULT_ADDONS.size - 1, next.count { it.kind == SourceKind.ADDON })\n        assertFalse(next.any { it.baseUrl == SourceRegistry.DEFAULT_ADDONS[1] })'));
 await edit(base+'data/sources/SourceRegistry.kt',s=>replace(s,
   '    internal val DEFAULT_ADDONS = listOf("https://flachires.ciel.party", "https://archive.ciel.party")',
   '    internal val DEFAULT_ADDONS = listOf("https://flachires.ciel.party", "https://archive.ciel.party",\n'+
