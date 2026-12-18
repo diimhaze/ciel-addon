@@ -33,7 +33,7 @@ for (const name of hosts) {
   let count;
   try { count=JSON.parse(body).tracks?.length; } catch {}
   console.log(name,r.status,body.includes('ciel_auth')?'AUTH REJECTED':'authenticated',count===undefined?'':'tracks='+count);
-  if (r.status >= 400) console.log('Response:',body.slice(0,250));
+  if (r.status >= 400 && process.env.CIEL_TEST_SEARCH) console.log('Search unavailable:', r.status);
   if (process.env.CIEL_TEST_STREAM && count > 0) {
     const track=JSON.parse(body).tracks[0];
     const stream=await get('/stream/'+encodeURIComponent(track.id));
@@ -41,5 +41,5 @@ for (const name of hosts) {
     try { playable=JSON.parse(stream.body).url?.startsWith('https://') === true; } catch {}
     console.log(name,'stream',stream.status,playable?'HTTPS URL':'no HTTPS URL');
   }
-  if (body.includes('ciel_auth')) process.exitCode=1;
+  if (body.includes('ciel_auth') || (process.env.CIEL_TEST_SEARCH && r.status >= 400)) process.exitCode=1;
 }

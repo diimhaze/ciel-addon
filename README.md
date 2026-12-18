@@ -41,19 +41,26 @@ Set these in the relevant Worker’s Cloudflare bindings. Keep credentials in se
 
 - flachires needs QOBUZ_APP_ID, QOBUZ_USER_TOKEN and QOBUZ_APP_SECRET for Qobuz. TIDAL_ACCESS_TOKEN and optionally TIDAL_COUNTRY enable Tidal. Tokens must be authorized and renewed by the operator. This Worker ports the search and stream endpoints, without the upstream Python dashboard or account pool.
 - selfflac needs SERVER_TYPE set to subsonic, jellyfin or plex, SERVER_URL set to a reachable HTTPS server, and SERVER_PASSWORD set to the server token or Subsonic password. Set SERVER_USER for Subsonic. MEDIA_KEY signs temporary playback URLs. This port uses Worker bindings for configuration and does not include the original setup dashboard.
-- loless requires TRACK_ID_SECRET. flaclo uses MEDIA_KEY for temporary proxied playback links. These secrets were provisioned in Cloudflare.
+- loless requires TRACK_ID_SECRET. flaclo uses MEDIA_KEY for temporary proxied playback links. Check the Worker bindings before deploying. Provider credentials and self-hosted server settings must be supplied by the operator.
 - monochrome and loless can use an operator-controlled, compatible HTTPS service through MONOCHROME_BASE_URL. loless also supports INSTABLE_BASE_URL. The default Monochrome service returned HTTP 403 to Cloudflare Workers during testing, and the default Instable service reported no healthy Qobuz tokens.
 
 Audio links returned by external providers may be usable outside Ciel while valid. The two Worker-generated media routes use expiring signed links because media players cannot attach addon authentication headers. Upstream services may restrict availability by region, entitlement or network.
 
 ## Client changes
 
-The integration/patches directory contains reviewable patches for Ciel and Ciel Desktop. The scripts in integration/ reproduce the changes against clean checkouts of the corresponding repositories. Run patch-android.mjs then patch-android-ui.mjs for Android. Run patch-desktop.mjs, patch-desktop-ui.mjs and patch-desktop-sources.mjs for Desktop. Apply each script once.
+The pairing patches target Android revision `8f39271cb7fb9125b999e1d8bc6eb559913957f6` and Desktop revision `cb4067f4d97aff673bca446688f43af444e30e1a`. From this repository, apply each patch to a checkout at the corresponding revision.
+
+```sh
+node integration/apply-pairing.mjs android /path/to/Ciel
+node integration/apply-pairing.mjs desktop /path/to/Ciel-Desktop
+```
+
+The older `patch-*.mjs` scripts describe the original integration and are superseded by these pairing patches. The clients preserve existing source choices and add missing Ciel sources once. Android and Desktop support pairing. The browser player currently requires the desktop app for add-ons.
 
 The app changes require a new release. Existing installations can add the audio addons by URL after updating. Signature is configured separately in the app’s artist signature settings.
 
 ## Verification
 
-The auth unit tests cover missing credentials, signed tokens and host binding. A live test paired a temporary device, refreshed its token and verified authenticated requests to all eight Workers. The temporary device records were removed afterward. Desktop type checking and app tests passed. Android compilation requires a JDK and Android SDK.
+Run `npm ci`, `npm test` and `npm run build` with Node 22.13 or newer. Tests cover the pairing SQL, one-time codes, refresh, revocation, signed tokens and host binding. CI runs these checks on pushes and pull requests. Android compilation requires JDK 21 and the Android SDK.
 
-The live test in tests/live.mjs requires a fresh CIEL_TEST_CODE. It creates a registered device; revoke or delete that test device afterward. The test uses a Cloudflare IP for the custom domains while local DNS caches expire.
+The live test in `tests/live.mjs` requires a fresh `CIEL_TEST_CODE`. Set `CIEL_TEST_SEARCH=1` to check provider searches. It creates a registered device; revoke or delete that test device afterward. The test uses a Cloudflare IP for the custom domains while local DNS caches expire. Provider searches and streams depend on upstream availability and configuration.
