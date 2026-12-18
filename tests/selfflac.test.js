@@ -38,3 +38,31 @@ test('library adapters use server credentials and preserve range requests',async
     assert.equal((await streamLibrary('1',env,'bytes=0-11')).status,206);
   } finally { globalThis.fetch=original; }
 });
+
+test('Subsonic signs requests and Plex resolves only library part paths',async()=>{
+  const original=globalThis.fetch;
+  try {
+    globalThis.fetch=async input=>{
+      const url=new URL(input);
+      assert.equal(url.searchParams.get('u'),'listener');
+      assert.ok(url.searchParams.get('s'));
+      assert.match(url.searchParams.get('t'),/^[a-f0-9]{32}$/);
+      assert.ok(!url.toString().includes('private-password'));
+      return Response.json({'subsonic-response':{status:'ok',searchResult3:{song:[{id:'42',title:'Song',suffix:'flac'}]}}});
+    };
+    const sub={SERVER_TYPE:'subsonic',SERVER_URL:'https://music.example.org',SERVER_USER:'listener',SERVER_PASSWORD:'private-password'};
+    assert.equal((await searchLibrary('Song',sub))[0].id,'42');
+    globalThis.fetch=async (input,options)=>{
+      const url=new URL(input);
+      assert.equal(options.headers['X-Plex-Token'],'token');
+      if (url.pathname==='/library/metadata/42') return Response.json({MediaContainer:{Metadata:[{Media:[{Part:[{key:'/library/parts/1/file.flac'}]}]}]}});
+      assert.equal(url.pathname,'/library/parts/1/file.flac');
+      assert.equal(options.headers.range,'bytes=0-11');
+      return new Response('fLaC',{status:206});
+    };
+    const plex={SERVER_TYPE:'plex',SERVER_URL:'https://music.example.org',SERVER_PASSWORD:'token'};
+    assert.equal((await streamLibrary('42',plex,'bytes=0-11')).status,206);
+    globalThis.fetch=async()=>Response.json({MediaContainer:{Metadata:[{Media:[{Part:[{key:'/other'}]}]}]}});
+    await assert.rejects(streamLibrary('42',plex),/invalid part/);
+  } finally { globalThis.fetch=original; }
+});
