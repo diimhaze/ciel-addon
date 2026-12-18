@@ -1,3 +1,50 @@
+diff --git a/.github/workflows/addon-integration.yml b/.github/workflows/addon-integration.yml
+new file mode 100644
+index 0000000..d375c0f
+--- /dev/null
++++ b/.github/workflows/addon-integration.yml
+@@ -0,0 +1,41 @@
++name: Add-on integration
++
++on:
++  push:
++    branches: [main, 'integration/**']
++    paths:
++      - 'app/src/addons/**'
++      - 'app/src/data/artistSignature.ts'
++      - 'app/src/pages/AddonsPage.tsx'
++      - 'desktop/src/addons*'
++      - 'desktop/scripts/build.mjs'
++      - 'shared/src/bridge/**'
++      - '.github/workflows/addon-integration.yml'
++  pull_request:
++    paths:
++      - 'app/src/addons/**'
++      - 'app/src/data/artistSignature.ts'
++      - 'app/src/pages/AddonsPage.tsx'
++      - 'desktop/src/addons*'
++      - 'desktop/scripts/build.mjs'
++      - 'shared/src/bridge/**'
++      - '.github/workflows/addon-integration.yml'
++  workflow_dispatch:
++
++jobs:
++  verify:
++    runs-on: ubuntu-24.04
++    steps:
++      - uses: actions/checkout@v4
++      - uses: pnpm/action-setup@v4
++        with:
++          version: 12.11.2
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: pnpm
++      - run: pnpm install --frozen-lockfile
++      - run: pnpm typecheck
++      - run: pnpm test
++      - run: pnpm --filter @ciel/app build
++      - run: pnpm --filter @ciel/desktop build
 diff --git a/.github/workflows/desktop-release.yml b/.github/workflows/desktop-release.yml
 index 7b6ef79..71927b4 100644
 --- a/.github/workflows/desktop-release.yml
@@ -232,7 +279,7 @@ index 0000000..fef59ac
 +  }
 +});
 diff --git a/desktop/src/addons.ts b/desktop/src/addons.ts
-index 2ca1f4f..b47f25c 100644
+index b101d66..5631694 100644
 --- a/desktop/src/addons.ts
 +++ b/desktop/src/addons.ts
 @@ -29,19 +29,13 @@ import {
@@ -346,18 +393,18 @@ index 2ca1f4f..b47f25c 100644
  }
  
  /** Lowercase, no port, no brackets, no trailing dot: what the addon-side verifiers compare. */
-@@ -361,6 +363,7 @@ async function addonFetch(params: AddonFetchParams): Promise<AddonFetchResult> {
+@@ -364,6 +366,7 @@ async function addonFetch(params: AddonFetchParams, signal: AbortSignal): Promis
          method: params.method ?? 'GET',
          headers,
          credentials: 'omit',
 +        redirect: auth ? 'error' : 'follow',
          // A cold-caching addon can take half a minute before it answers at all (AddonClient.kt).
-         signal: AbortSignal.timeout(45_000),
+         signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
        });
-@@ -396,6 +399,17 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
-     switch (request.method) {
-       case 'addon.fetch':
-         return okResponse<'addon.fetch'>(request.id, await addonFetch((request as BridgeRequest<'addon.fetch'>).params));
+@@ -413,6 +416,17 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
+         addonRequests.get(requestId)?.abort();
+         return okResponse<'addon.cancel'>(request.id, {});
+       }
 +      case 'addon.pair': {
 +        const code = (request as BridgeRequest<'addon.pair'>).params.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 +        if (code.length !== 25) throw new AddonError('Enter a 25-character pairing code', 'unauthenticated');
@@ -372,7 +419,7 @@ index 2ca1f4f..b47f25c 100644
        case 'addon.checkAuth':
          await authHeaders(new URL((request as BridgeRequest<'addon.checkAuth'>).params.url), null);
          return okResponse<'addon.checkAuth'>(request.id, authState());
-@@ -407,12 +421,12 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
+@@ -424,12 +438,12 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
          } catch {
            sources = null;
          }
@@ -389,11 +436,11 @@ index 2ca1f4f..b47f25c 100644
        }
        default:
 diff --git a/shared/src/bridge/protocol.ts b/shared/src/bridge/protocol.ts
-index f5fd966..f6f960b 100644
+index 1af10a9..1742cd0 100644
 --- a/shared/src/bridge/protocol.ts
 +++ b/shared/src/bridge/protocol.ts
-@@ -223,9 +223,10 @@ export interface BridgeMethods {
-   'addon.fetch': { params: AddonFetchParams; result: AddonFetchResult };
+@@ -225,9 +225,10 @@ export interface BridgeMethods {
+   'addon.cancel': { params: { requestId: string }; result: Record<string, never> };
    /** Whether this computer can get credentials for the addon at [url], without asking the addon. */
    'addon.checkAuth': { params: { url: string }; result: AddonAuthState };
 +  'addon.pair': { params: { code: string }; result: AddonAuthState };

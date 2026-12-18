@@ -76,7 +76,7 @@ Monochrome also tries matching recordings from the Hi-Res providers and FLAClo w
 
 ## Client changes
 
-The pairing patches target Android revision `8f39271cb7fb9125b999e1d8bc6eb559913957f6` and Desktop revision `cb4067f4d97aff673bca446688f43af444e30e1a`. From this repository, apply each patch to a checkout at the corresponding revision.
+The pairing patches target Android revision `d55cee5c282a81a4a6979838d3c6b1f5a7cecb2c` and Desktop revision `312ab8b97bc92be966a3a000b1aab8fc98fea0c9`. From this repository, apply each patch to a checkout at the corresponding revision.
 
 ```sh
 node integration/apply-pairing.mjs android /path/to/Ciel
@@ -85,12 +85,14 @@ node integration/apply-pairing.mjs desktop /path/to/Ciel-Desktop
 
 The older `patch-*.mjs` scripts describe the original integration and are superseded by these pairing patches. The clients preserve existing source choices and add missing Ciel sources once. Android and Desktop support pairing. The browser player currently requires the desktop app for add-ons.
 
-The app changes require a new release. Existing installations can add the audio addons by URL after updating. Signature is configured separately in the app’s artist signature settings.
+The client changes are in [Android PR 203](https://github.com/diimhaze/Ciel/pull/203) and [Desktop PR 185](https://github.com/diimhaze/Ciel-Desktop/pull/185). They require new app releases for installed clients to use pairing. After updating, add audio addons by URL if needed. Signature is configured separately in the app’s artist signature settings. The browser player does not currently support add-ons.
 
 ## Verification
 
 Run `npm ci`, `npm test` and `npm run build` with Node 22.13 or newer. Tests cover the pairing SQL, one-time codes, refresh, revocation, signed tokens and host binding. CI runs these checks on pushes and pull requests. Android compilation requires JDK 21 and the Android SDK.
 
 Run `npm run check:live` to compare deployed audio manifests with the catalog. It checks names, descriptions, tags, pairing requirements, resources and settings without creating a device or accessing provider credentials. It requires working DNS and network access. Artist signatures use a separate authenticated API.
+
+The December 18, 2026 live checks verified search and FLAC bytes for FLAC Hi-Res, Monochrome, Hi-Res, FLAClo, TrueLoss and LoLess, plus an artist signature lookup. Some results use the labeled FLAClo fallback. Qobuz and Tidal require authorized credentials for their own streams. Self FLAC passed a paired playback test against a simulated Jellyfin server; live playback requires a configured server. The [Android](https://github.com/diimhaze/Ciel/actions/runs/50205100674) and [Desktop](https://github.com/diimhaze/Ciel-Desktop/actions/runs/50206415020) integration checks passed for the linked client branches.
 
 The live test in `tests/live.mjs` requires a fresh `CIEL_TEST_CODE`. Set `CIEL_TEST_SEARCH=1` to check provider searches, `CIEL_TEST_STREAM=1` to require stream URLs, or `CIEL_TEST_MEDIA=1` to also request a small audio byte range. Set `CIEL_TEST_LOSSLESS=1` to require FLAC bytes and `CIEL_TEST_QUALITY` to pass a quality setting. Use `CIEL_TEST_NAMES=flaclo,trueloss` to select providers. The test exits with an error when a requested check fails. It creates a registered device, whose ID is printed. Revoke or delete that device afterward. DNS resolves normally unless `CIEL_CLOUDFLARE_IP` is set for troubleshooting. Provider searches and streams depend on upstream availability and configuration.

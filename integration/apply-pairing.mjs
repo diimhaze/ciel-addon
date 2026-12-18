@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 
 const [client, checkout] = process.argv.slice(2);
 const versions = {
-  android: ['8f39271cb7fb9125b999e1d8bc6eb559913957f6', './patches/Ciel-pairing.patch'],
-  desktop: ['cb4067f4d97aff673bca446688f43af444e30e1a', './patches/Ciel-Desktop-pairing.patch'],
+  android: ['d55cee5c282a81a4a6979838d3c6b1f5a7cecb2c', './patches/Ciel-pairing.patch'],
+  desktop: ['312ab8b97bc92be966a3a000b1aab8fc98fea0c9', './patches/Ciel-Desktop-pairing.patch'],
 };
 if (!versions[client] || !checkout) throw Error('Usage: node integration/apply-pairing.mjs android|desktop <checkout>');
 const [base, patch] = versions[client];

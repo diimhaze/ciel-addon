@@ -397,7 +397,7 @@ index 5897ddd..4c7147d 100644
  
          RemoteLibrarySection(
 diff --git a/apps/android/src/main/res/values/strings.xml b/apps/android/src/main/res/values/strings.xml
-index 700c0f6..84aff22 100644
+index e3e64e5..6e482ae 100644
 --- a/apps/android/src/main/res/values/strings.xml
 +++ b/apps/android/src/main/res/values/strings.xml
 @@ -226,9 +226,9 @@
