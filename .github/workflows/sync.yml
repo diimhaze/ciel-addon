@@ -1,12 +1,9 @@
-# Keeps this repository and its twin in step both ways: diimhaze/<name> and Ciel-Team/<name>.
-# Each push, made anywhere, sends new commits and tags to the other side. It never forces and
-# never deletes, so when both sides changed the same branch it stops and says so rather than
-# losing either; once both match, the other side's run finds nothing to send.
-# It needs the CIEL_SYNC_TOKEN secret on both sides: a classic token with repo and workflow.
+# Manual-only synchronization with the paired repository.
+# Routine pushes to this repository must not trigger writes to another repository.
+# Run this workflow explicitly only when a cross-repository sync is intended.
 name: Sync with twin
 
 on:
-  push:
   workflow_dispatch:
 
 concurrency:
@@ -24,7 +21,7 @@ jobs:
           SOURCE: ${{ github.repository }}
         run: |
           if [ -z "$TOKEN" ]; then
-            echo "::error::Add the CIEL_SYNC_TOKEN secret to keep the two copies in step."
+            echo "::error::Add the CIEL_SYNC_TOKEN secret before running this workflow."
             exit 1
           fi
           name="${SOURCE#*/}"
