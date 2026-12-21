@@ -1,0 +1,454 @@
+diff --git a/.github/workflows/addon-integration.yml b/.github/workflows/addon-integration.yml
+new file mode 100644
+index 0000000..d375c0f
+--- /dev/null
++++ b/.github/workflows/addon-integration.yml
+@@ -0,0 +1,41 @@
++name: Add-on integration
++
++on:
++  push:
++    branches: [main, 'integration/**']
++    paths:
++      - 'app/src/addons/**'
++      - 'app/src/data/artistSignature.ts'
++      - 'app/src/pages/AddonsPage.tsx'
++      - 'desktop/src/addons*'
++      - 'desktop/scripts/build.mjs'
++      - 'shared/src/bridge/**'
++      - '.github/workflows/addon-integration.yml'
++  pull_request:
++    paths:
++      - 'app/src/addons/**'
++      - 'app/src/data/artistSignature.ts'
++      - 'app/src/pages/AddonsPage.tsx'
++      - 'desktop/src/addons*'
++      - 'desktop/scripts/build.mjs'
++      - 'shared/src/bridge/**'
++      - '.github/workflows/addon-integration.yml'
++  workflow_dispatch:
++
++jobs:
++  verify:
++    runs-on: ubuntu-24.04
++    steps:
++      - uses: actions/checkout@v4
++      - uses: pnpm/action-setup@v4
++        with:
++          version: 12.11.2
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 22
++          cache: pnpm
++      - run: pnpm install --frozen-lockfile
++      - run: pnpm typecheck
++      - run: pnpm test
++      - run: pnpm --filter @ciel/app build
++      - run: pnpm --filter @ciel/desktop build
+diff --git a/.github/workflows/desktop-release.yml b/.github/workflows/desktop-release.yml
+index 7b6ef79..71927b4 100644
+--- a/.github/workflows/desktop-release.yml
++++ b/.github/workflows/desktop-release.yml
+@@ -52,7 +52,7 @@ jobs:
+       CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+       VITE_PUBLIC_SITE_URL: https://ciel.party
+       VITE_PARTY_SERVER_URL: ${{ vars.VITE_PARTY_SERVER_URL }}
+-      CIEL_ADDON_AUTH_URL: ${{ vars.CIEL_ADDON_AUTH_URL }}
++      CIEL_PAIR_AUTH_URL: ${{ vars.CIEL_PAIR_AUTH_URL }}
+     steps:
+       - uses: actions/checkout@v4
+       - uses: pnpm/action-setup@v4
+diff --git a/app/.env.example b/app/.env.example
+index ca30e11..44b71bc 100644
+--- a/app/.env.example
++++ b/app/.env.example
+@@ -5,4 +5,4 @@ VITE_EXTENSION_ID_CHROMIUM=
+ VITE_PUBLIC_SITE_URL=
+ VITE_PARTY_SERVER_URL=
+ VITE_ANDROID_APP_URL=
+-CIEL_ADDON_AUTH_URL=
++CIEL_PAIR_AUTH_URL=
+diff --git a/app/src/addons/store.ts b/app/src/addons/store.ts
+index 89b77da..14d6e3c 100644
+--- a/app/src/addons/store.ts
++++ b/app/src/addons/store.ts
+@@ -146,8 +146,13 @@ export function ensureAddonsLoaded(): Promise<void> {
+   loading ??= (async () => {
+     try {
+       const bridge = await waitForBridge();
+-      const answer = bridge ? await bridge.call('addon.loadSources', {}) : { sources: null };
+-      const sources = (answer.sources ?? []).flatMap((raw) => {
++      if (!bridge) throw new Error('Ciel desktop bridge is unavailable');
++      const answer = await bridge.call('addon.loadSources', {});
++      const presets: AddonConfig[] = ['flachires','monochrome','hires','flaclo','trueloss','selfflac','loless'].map(name => ({
++        id:'ciel-'+name, label:'Ciel '+name, baseUrl:'https://'+name+'.ciel.party', enabled:false,
++        qualityOptions:[], pickedQuality:null, cielAuth:true,
++      }));
++      let sources: AddonConfig[] = (answer.sources ?? []).flatMap((raw) => {
+         const s = raw as Partial<AddonConfig>;
+         return s && typeof s.id === 'string' && typeof s.baseUrl === 'string'
+           ? [
+@@ -164,6 +169,10 @@ export function ensureAddonsLoaded(): Promise<void> {
+             ]
+           : [];
+       });
++      if (!answer.presetsMigrated) {
++        sources = [...sources, ...presets.filter((preset) => !sources.some((source) => normalizeBase(source.baseUrl) === preset.baseUrl))];
++        await bridge.call('addon.saveSources', { sources, presetsMigrated: true });
++      }
+       useAddons.setState({ sources, loaded: true });
+     } catch (error) {
+       trackLog.w(`addons: couldn’t read the saved list: ${String(error)}`);
+diff --git a/app/src/data/artistSignature.ts b/app/src/data/artistSignature.ts
+index c2a6298..e63c0ee 100644
+--- a/app/src/data/artistSignature.ts
++++ b/app/src/data/artistSignature.ts
+@@ -41,8 +41,8 @@ export const useArtistSignatureSettings = create<{
+ }>()(
+   persist(
+     (set) => ({
+-      enabled: false,
+-      apiUrl: '',
++      enabled: true,
++      apiUrl: 'https://signature.ciel.party',
+       setEnabled: (enabled) => set({ enabled }),
+       setApiUrl: (raw) => set({ apiUrl: normalizeSignatureApiUrl(raw) }),
+       hydrate: (patch) =>
+@@ -163,20 +163,28 @@ export function parseArtistSignature(body: string): ArtistSignature | null {
+   return best;
+ }
+ 
++async function signatureGet(url: string): Promise<string | null> {
++  if (new URL(url).origin !== 'https://signature.ciel.party') return lyricsGet(url,{patient:true});
++  const bridge=getBridge();
++  if (!bridge) return null;
++  try {
++    const response=await bridge.call('addon.fetch',{url,auth:true},{timeoutMs:15000});
++    return response.status >= 200 && response.status < 300 ? response.body : null;
++  } catch { return null; }
++}
++
+ /** `true` when `GET base/v1/health` responds 2xx. Never throws. */
+ export async function checkSignatureHealth(rawUrl: string): Promise<boolean> {
+   const base = normalizeSignatureApiUrl(rawUrl);
+   if (!isValidSignatureApiUrl(base)) return false;
+-  const body = await lyricsGet(`${base}/v1/health`, { patient: true });
++  const body = await signatureGet(`${base}/v1/health`);
+   return body !== null;
+ }
+ 
+ export async function fetchArtistSignature(artistName: string, baseUrl: string): Promise<ArtistSignature | null> {
+   const base = normalizeSignatureApiUrl(baseUrl);
+   if (!isValidSignatureApiUrl(base) || !artistName.trim()) return null;
+-  const body = await lyricsGet(`${base}/v1/signatures?artist=${encodeURIComponent(artistName.trim())}`, {
+-    patient: true,
+-  });
++  const body = await signatureGet(`${base}/v1/signatures?artist=${encodeURIComponent(artistName.trim())}`);
+   if (body === null) throw new Error('Signature API request failed.');
+   let response: { signatures?: unknown; matches?: unknown };
+   try { response = JSON.parse(body); } catch { throw new Error('Signature API returned invalid JSON.'); }
+diff --git a/app/src/pages/AddonsPage.tsx b/app/src/pages/AddonsPage.tsx
+index 5c60c63..ebbc3da 100644
+--- a/app/src/pages/AddonsPage.tsx
++++ b/app/src/pages/AddonsPage.tsx
+@@ -7,6 +7,7 @@ import { toast } from '@/state/toast';
+ import { PageHeader } from '@/components/PageHeader';
+ import { Select } from '@/components/Select';
+ import { config } from '@/config';
++import { getBridge } from '@/extension/bridge';
+ import { useParty } from '@/party/listenTogether';
+ import {
+   addonName,
+@@ -57,6 +58,7 @@ export default function AddonsPage() {
+     <div className={settingsUi.centered}>
+       <PageHeader title="Addons" back fallback="/settings" />
+       <div className={settingsUi.body}>
++        <PairDevice />
+         <section className={settingsUi.group}>
+           <Toggle
+             label="Play From Addons"
+@@ -259,3 +261,30 @@ function AddAddonDialog({ onClose }: { onClose: () => void }) {
+     </Dialog>
+   );
+ }
++
++function PairDevice() {
++  const [code,setCode]=useState('');
++  const [busy,setBusy]=useState(false);
++  async function pair() {
++    const bridge=getBridge();
++    if (!bridge) { toast('Ciel desktop is required'); return; }
++    setBusy(true);
++    try {
++      await bridge.call('addon.pair',{code},{timeoutMs:60000});
++      setCode('');
++      toast('Device paired');
++    } catch (error) {
++      toast(error instanceof Error ? error.message : 'Pairing failed');
++    } finally { setBusy(false); }
++  }
++  return (
++    <section className={settingsUi.group}>
++      <div className="flex items-center gap-3 p-4">
++        <input aria-label="Ciel pairing code" type="password" autoComplete="off"
++          placeholder="Ciel pairing code" value={code} onChange={e=>setCode(e.currentTarget.value)}
++          className="min-w-0 flex-1 rounded-lg bg-quaternary px-3 py-2" />
++        <button disabled={busy || !code.trim()} onClick={()=>void pair()}>Pair device</button>
++      </div>
++    </section>
++  );
++}
+diff --git a/desktop/scripts/build.mjs b/desktop/scripts/build.mjs
+index 15cf50f..ee550db 100644
+--- a/desktop/scripts/build.mjs
++++ b/desktop/scripts/build.mjs
+@@ -22,8 +22,7 @@ const extensionPackage = JSON.parse(readFileSync(new URL('../../extension/packag
+ const vitePath = createRequire(`${appDir}package.json`).resolve('vite');
+ const { loadEnv } = await import(pathToFileURL(vitePath).href);
+ const appEnv = { ...loadEnv('production', appDir, 'CIEL_'), ...process.env };
+-const addonAuthUrl = (appEnv.CIEL_ADDON_AUTH_URL ?? '').trim();
+-if (!addonAuthUrl) console.warn('CIEL_ADDON_AUTH_URL is not set (app/.env.local): addons that ask for Ciel auth won’t work in this build.');
++const pairAuthUrl = (appEnv.CIEL_PAIR_AUTH_URL ?? '').trim() || 'https://addon-auth.ciel.party';
+ 
+ if (process.argv.includes('--with-app')) {
+   // app's own Vite, with its own config (and its check for the party server).
+@@ -49,7 +48,7 @@ const common = {
+     // The extension's lib code, as its Chromium build compiles it.
+     'import.meta.env.FIREFOX': 'false',
+     __DISCORD_PRESENCE__: 'true',
+-    __ADDON_AUTH_URL__: JSON.stringify(addonAuthUrl),
++    __PAIR_AUTH_URL__: JSON.stringify(pairAuthUrl),
+   },
+ };
+ 
+diff --git a/desktop/src/addons.test.ts b/desktop/src/addons.test.ts
+new file mode 100644
+index 0000000..fef59ac
+--- /dev/null
++++ b/desktop/src/addons.test.ts
+@@ -0,0 +1,51 @@
++import { expect, it, vi } from 'vitest';
++import { mkdtempSync, readFileSync, rmSync, rmdirSync, existsSync } from 'node:fs';
++import { tmpdir } from 'node:os';
++import { join } from 'node:path';
++import { createPublicKey, verify } from 'node:crypto';
++import type { BridgeRequest } from '@ciel/shared/bridge';
++
++const mock = vi.hoisted(() => ({ dir: '', fetch: vi.fn() }));
++vi.mock('electron', () => ({
++  app: { getPath: () => mock.dir, getVersion: () => 'test' },
++  net: { fetch: mock.fetch },
++  protocol: { handle: vi.fn() },
++  safeStorage: {
++    isEncryptionAvailable: () => true,
++    getSelectedStorageBackend: () => 'keychain',
++    encryptString: (s: string) => Buffer.from(s),
++    decryptString: (b: Buffer) => b.toString(),
++  },
++}));
++
++it('keeps the existing pairing when a replacement code is rejected', async () => {
++  mock.dir = mkdtempSync(join(tmpdir(), 'ciel-addon-test-'));
++  vi.stubGlobal('__PAIR_AUTH_URL__', 'https://addon-auth.ciel.party');
++  mock.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
++    if (url.endsWith('/v1/challenge')) return Response.json({ challenge: 'challenge', serverTime: Date.now() });
++    const body = JSON.parse(String(init?.body));
++    const key = createPublicKey({ key: body.publicKey, format: 'jwk' });
++    const valid = verify('sha256', Buffer.from('ciel-pair-session/v1\n' + body.challenge),
++      { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(body.signature, 'base64url'));
++    if (!valid || body.code !== 'A'.repeat(25)) return Response.json({ message: 'Invalid code' }, { status: 401 });
++    return Response.json({ token: 'test-token', expiresAt: Date.now() + 3600000 });
++  });
++  try {
++    const { handleAddonRequest } = await import('./addons');
++    const pair = (code: string) => handleAddonRequest({ id: 'test', method: 'addon.pair', params: { code } } as BridgeRequest);
++    expect((await pair('A'.repeat(25))).ok).toBe(true);
++    const file = join(mock.dir, 'ciel-addons.json');
++    const before = readFileSync(file, 'utf8');
++    expect((await pair('B'.repeat(25))).ok).toBe(false);
++    expect(readFileSync(file, 'utf8')).toBe(before);
++    const check = await handleAddonRequest({ id: 'check', method: 'addon.checkAuth', params: { url: 'https://hires.ciel.party' } } as BridgeRequest);
++    expect(check.ok).toBe(true);
++  } finally {
++    vi.unstubAllGlobals();
++    for (const name of ['ciel-addons.json', 'ciel-addons.json.tmp']) {
++      const file = join(mock.dir, name);
++      if (existsSync(file)) rmSync(file);
++    }
++    rmdirSync(mock.dir);
++  }
++});
+diff --git a/desktop/src/addons.ts b/desktop/src/addons.ts
+index b101d66..5631694 100644
+--- a/desktop/src/addons.ts
++++ b/desktop/src/addons.ts
+@@ -29,19 +29,13 @@ import {
+ 
+ // ---- Auth service ----------------------------------------------------------------
+ 
+-/**
+- * The service that issues addon tokens (cielAddonAuth). Set at build time
+- * from CIEL_ADDON_AUTH_URL (app/.env.local, or the CI secret), so the
+- * address isn't in the source; the same variable at run time overrides it for
+- * a staging deployment. Empty: addon auth isn't configured in this build.
+- */
+-declare const __ADDON_AUTH_URL__: string;
+-const AUTH_URL = (process.env.CIEL_ADDON_AUTH_URL || __ADDON_AUTH_URL__).trim().replace(/\/+$/, '');
++/** The pairing service, overridable for staging deployments. */
++declare const __PAIR_AUTH_URL__: string;
++const AUTH_URL = (process.env.CIEL_PAIR_AUTH_URL || __PAIR_AUTH_URL__).trim().replace(/\/+$/, '');
+ 
+ const TOKEN_HEADER = 'X-Ciel-Token';
+ const PROOF_HEADER = 'X-Ciel-Proof';
+ const PROOF_CONTEXT = 'ciel-addon-proof/v1';
+-const DESKTOP_CONTEXT = 'ciel-desktop-attest/v1';
+ 
+ /** Refreshed this long before expiry, so a request never carries a token about to lapse. */
+ const REFRESH_BEFORE_MS = 5 * 60_000;
+@@ -97,6 +91,8 @@ interface Sealed {
+ 
+ interface Stored {
+   sources?: Sealed;
++  presetsMigrated?: boolean;
++  pairedKey?: Sealed;
+   session?: { token: string; expiresAt: number; key: Sealed };
+   clockOffset?: number;
+ }
+@@ -143,6 +139,7 @@ let session: Session | null = null;
+ let refusal: Refusal | null = null;
+ let clockOffsetMs = 0;
+ let attesting: Promise<Session> | null = null;
++let pendingPairCode: string | null = null;
+ const proofs = new Map<string, { madeAt: number; header: string }>();
+ 
+ /** Restores the last token, so a restart doesn't cost a fresh check-in. */
+@@ -244,37 +241,42 @@ async function service(path: string, init?: RequestInit): Promise<unknown> {
+   );
+ }
+ 
+-/**
+- * The desktop check-in (POST /v1/attest-desktop): a fresh P-256 key, the
+- * service's challenge signed with it. A desktop has no hardware attestation,
+- * so the service admits any desktop and marks its token `sl: "desktop"`; the
+- * key binds the token to this install, and the proofs below are made with it,
+- * as on the phone.
+- */
++/** Pair once with a code, then refresh using the key held in the OS keychain. */
+ async function attest(): Promise<Session> {
++  const saved = readStore().pairedKey;
++  let pem = unseal(saved);
++  const paired = !!(saved?.sealed && pem && !pendingPairCode);
++  if (!paired) {
++    if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) {
++      throw new AttestRefused('Enable the OS keychain before pairing this computer');
++    }
++    const code = (pendingPairCode || process.env.CIEL_ADDON_PAIR_CODE || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
++    if (code.length !== 25) throw new AttestRefused('Enter your pairing code in Settings → Addons');
++    pem = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({type:'pkcs8',format:'pem'}) as string;
++  }
++  const key = crypto.createPrivateKey(pem!);
++  const {kty,crv,x,y} = crypto.createPublicKey(key).export({format:'jwk'});
+   const started = Date.now();
+-  const challenge = (await service('/v1/challenge')) as { challenge: string; serverTime: number };
+-  // NTP-style midpoint: proofs are timed against the addon's clock, and PCs drift too.
++  const challenge = await service('/v1/challenge') as {challenge:string;serverTime:number};
+   clockOffsetMs = challenge.serverTime - (started + Date.now()) / 2;
+-
+-  const { privateKey, publicKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+-  const { kty, crv, x, y } = publicKey.export({ format: 'jwk' });
+-  const signature = crypto.sign('sha256', Buffer.from(`${DESKTOP_CONTEXT}\n${challenge.challenge}`), {
+-    key: privateKey,
+-    dsaEncoding: 'ieee-p1363',
+-  });
+-  const answer = (await service('/v1/attest-desktop', {
+-    method: 'POST',
+-    body: JSON.stringify({
+-      challenge: challenge.challenge,
+-      publicKey: { kty, crv, x, y },
+-      signature: b64url(signature),
+-      platform: process.platform,
+-      version: app.getVersion(),
+-    }),
+-  })) as { token: string; expiresAt: number };
+-  console.info(`Ciel: addon auth: verified until ${new Date(answer.expiresAt).toISOString()}`);
+-  return { token: answer.token, expiresAtMs: answer.expiresAt, key: privateKey, tokenHash: b64url(sha256(answer.token)) };
++  const signature = crypto.sign('sha256', Buffer.from('ciel-pair-session/v1\n'+challenge.challenge),
++    {key,dsaEncoding:'ieee-p1363'});
++  let answer: {token:string;expiresAt:number};
++  try {
++    answer = await service(paired ? '/v1/session' : '/v1/pair', {
++      method:'POST',
++      body:JSON.stringify({challenge:challenge.challenge,publicKey:{kty,crv,x,y},signature:b64url(signature),
++        ...(!paired ? {code:(pendingPairCode || process.env.CIEL_ADDON_PAIR_CODE || '').toUpperCase().replace(/[^A-Z0-9]/g, '')} : {})}),
++    }) as typeof answer;
++  } catch (error) {
++    if (paired && error instanceof AttestRefused) {
++      writeStore({pairedKey:undefined});
++      throw new AttestRefused('This device must be paired again with a new code');
++    }
++    throw error;
++  }
++  if (!paired) writeStore({pairedKey:seal(pem!)});
++  return {token:answer.token,expiresAtMs:answer.expiresAt,key,tokenHash:b64url(sha256(answer.token))};
+ }
+ 
+ /** Lowercase, no port, no brackets, no trailing dot: what the addon-side verifiers compare. */
+@@ -364,6 +366,7 @@ async function addonFetch(params: AddonFetchParams, signal: AbortSignal): Promis
+         method: params.method ?? 'GET',
+         headers,
+         credentials: 'omit',
++        redirect: auth ? 'error' : 'follow',
+         // A cold-caching addon can take half a minute before it answers at all (AddonClient.kt).
+         signal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
+       });
+@@ -413,6 +416,17 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
+         addonRequests.get(requestId)?.abort();
+         return okResponse<'addon.cancel'>(request.id, {});
+       }
++      case 'addon.pair': {
++        const code = (request as BridgeRequest<'addon.pair'>).params.code.toUpperCase().replace(/[^A-Z0-9]/g, '');
++        if (code.length !== 25) throw new AddonError('Enter a 25-character pairing code', 'unauthenticated');
++        if (attesting) await attesting.catch(() => {});
++        const previousSession = session, previousRefusal = refusal;
++        session = null; refusal = null; pendingPairCode = code;
++        try { await currentSession(null); }
++        catch (error) { session = previousSession; refusal = previousRefusal; throw error; }
++        finally { pendingPairCode = null; }
++        return okResponse<'addon.pair'>(request.id, authState());
++      }
+       case 'addon.checkAuth':
+         await authHeaders(new URL((request as BridgeRequest<'addon.checkAuth'>).params.url), null);
+         return okResponse<'addon.checkAuth'>(request.id, authState());
+@@ -424,12 +438,12 @@ export async function handleAddonRequest(request: BridgeRequest): Promise<Bridge
+         } catch {
+           sources = null;
+         }
+-        return okResponse<'addon.loadSources'>(request.id, { sources });
++        return okResponse<'addon.loadSources'>(request.id, { sources, presetsMigrated: readStore().presetsMigrated === true });
+       }
+       case 'addon.saveSources': {
+-        const { sources } = (request as BridgeRequest<'addon.saveSources'>).params;
++        const { sources, presetsMigrated } = (request as BridgeRequest<'addon.saveSources'>).params;
+         if (!Array.isArray(sources)) return errorResponse(request.id, 'internal', 'sources must be a list');
+-        writeStore({ sources: seal(JSON.stringify(sources)) });
++        writeStore({ sources: seal(JSON.stringify(sources)), ...(presetsMigrated === true ? { presetsMigrated: true } : {}) });
+         return okResponse<'addon.saveSources'>(request.id, {});
+       }
+       default:
+diff --git a/shared/src/bridge/protocol.ts b/shared/src/bridge/protocol.ts
+index 1af10a9..1742cd0 100644
+--- a/shared/src/bridge/protocol.ts
++++ b/shared/src/bridge/protocol.ts
+@@ -225,9 +225,10 @@ export interface BridgeMethods {
+   'addon.cancel': { params: { requestId: string }; result: Record<string, never> };
+   /** Whether this computer can get credentials for the addon at [url], without asking the addon. */
+   'addon.checkAuth': { params: { url: string }; result: AddonAuthState };
++  'addon.pair': { params: { code: string }; result: AddonAuthState };
+   /** The configured addons, kept encrypted by the app (their URLs can hold private tokens). */
+-  'addon.loadSources': { params: Record<string, never>; result: { sources: unknown[] | null } };
+-  'addon.saveSources': { params: { sources: unknown[] }; result: Record<string, never> };
++  'addon.loadSources': { params: Record<string, never>; result: { sources: unknown[] | null; presetsMigrated?: boolean } };
++  'addon.saveSources': { params: { sources: unknown[]; presetsMigrated?: boolean }; result: Record<string, never> };
+   /** A lyric provider the page can't reach itself; refused with `permission` until its host is granted. */
+   'lyrics.fetch': { params: HttpRequest; result: HttpResponse };
+   /** Which of these lyric origins the user has granted. */

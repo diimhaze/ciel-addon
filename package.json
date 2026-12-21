@@ -1,0 +1,35 @@
+{
+  "name": "ciel-addon",
+  "description": "Ciel music add-ons, artist metadata and device authentication on Cloudflare Workers.",
+  "keywords": [
+    "ciel",
+    "music",
+    "addons",
+    "flac",
+    "lossless",
+    "cloudflare-workers"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/diimhaze/ciel-addon.git"
+  },
+  "homepage": "https://github.com/diimhaze/ciel-addon#readme",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.js && node tools/catalog-readme.mjs --check && node tools/setup-guide-readme.mjs --check",
+    "catalog:readme": "node tools/catalog-readme.mjs",
+    "guides:write": "node tools/setup-guide-readme.mjs",
+    "check:live": "node tools/check-live-manifests.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  },
+  "dependencies": {
+    "@peculiar/asn1-android": "^3.1.1",
+    "@peculiar/asn1-schema": "^3.1.1",
+    "asn1js": "^4.1.0",
+    "pkijs": "^4.0.1"
+  }
+}

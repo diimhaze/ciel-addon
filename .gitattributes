@@ -1,0 +1,2 @@
+# Patch files preserve the whitespace of their target revisions.
+integration/patches/*.patch text eol=lf -whitespace
