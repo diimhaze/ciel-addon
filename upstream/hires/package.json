@@ -1,0 +1,18 @@
+{
+  "name": "bitchord-hires-addon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Hi-Res Lossless BitChord addon (multi-source FLAC, Deezer catalogue matching)",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "deploy": "vercel deploy --prod",
+    "test": "node test/run.js",
+    "test:contract": "node -e \"import('./lib/contract.test.js').then(m=>m.run()).then(r=>console.log('CONTRACT OK',JSON.stringify(r.stream))).catch(e=>{console.error('CONTRACT FAIL:',e.message);process.exit(1)})\""
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {}
+}
