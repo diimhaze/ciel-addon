@@ -64,7 +64,9 @@ Audio links returned by external providers may be usable outside Ciel while vali
 
 Hi-Res search results carry the metadata needed for cross-provider fallback in their track IDs. The Worker can match the same title, artist and duration after a request reaches a different instance. Older track IDs remain accepted.
 
-Monochrome also tries matching recordings from the Hi-Res providers and FLAClo when its configured service cannot return a playable stream. It requires matching title and artist, with a duration difference of at most five seconds when both durations are available. When Monochrome search is unavailable, search can return FLAClo results marked with `source: FLAClo`. Older numeric IDs still use the configured service directly. The `FLACLO` service binding calls the private `CielFlacloInternal` entrypoint and permits signed FLAClo media links. Deploy FLAClo before Monochrome.
+Monochrome also tries matching recordings from Arcod and Pencari when its configured service cannot return a playable stream. It requires matching title and artist, with a duration difference of at most five seconds when both durations are available. When every Monochrome provider is unavailable, search returns `providers_unavailable`. Older numeric IDs still use the configured service directly.
+
+Each add-on is independent. No add-on calls, binds to, or resolves track IDs from another Ciel add-on, and none needs another add-on to be deployed. Shared code is limited to authentication, response formatting, landing pages, track-ID encoding, audio probing and external provider clients. `tests/independence.test.js` enforces this.
 
 ## Client changes
 

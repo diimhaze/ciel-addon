@@ -8,11 +8,10 @@ export const pairingSteps = [
 export const setupGuides = {
   flachires: {
     summary:'Provider credentials are needed for direct Qobuz and Tidal playback. The Ciel operator manages them.',
-    client:['Pair your device and enable FLAC Hi-Res in Sources/Addons. Search for a track. Results may use the labeled FLAClo fallback when providers are unavailable.'],
+    client:['Pair your device and enable FLAC Hi-Res in Sources/Addons. Search for a track. Results come only from Qobuz and Tidal.'],
     operator:['For Qobuz, set QOBUZ_APP_ID and QOBUZ_USER_TOKEN as Worker secrets. Set QOBUZ_APP_SECRET for signed playback URLs.',
-      'For Tidal, set TIDAL_ACCESS_TOKEN and optionally TIDAL_COUNTRY (default US). Use authorized accounts and renew expired tokens.',
-      'Bind FLACLO to the ciel-flaclo service entrypoint CielFlacloInternal for fallback. Deploy FLAClo first.'],
-    help:['If only fallback results appear, check provider credentials, region and the FLACLO binding.']
+      'For Tidal, set TIDAL_ACCESS_TOKEN and optionally TIDAL_COUNTRY (default US). Use authorized accounts and renew expired tokens.'],
+    help:['If searches return an error, check the Qobuz and Tidal credentials and region.']
   },
   signature: {
     unnecessary:true,
@@ -22,16 +21,15 @@ export const setupGuides = {
   },
   monochrome: {
     summary:'The default provider is configured automatically. A custom compatible HTTPS service is optional.',
-    client:['Enable Monochrome in Ciel and search for a track. Ciel requests an available stream and may use a matching fallback.'],
-    operator:['Set MONOCHROME_BASE_URL to a compatible HTTPS API if you operate a provider. Without it, the Worker uses its default provider and pool.',
-      'For FLAClo fallback, bind FLACLO to the ciel-flaclo service entrypoint CielFlacloInternal.'],
+    client:['Enable Monochrome in Ciel and search for a track. Ciel requests an available stream and may use the same recording from Arcod or Pencari.'],
+    operator:['Set MONOCHROME_BASE_URL to a compatible HTTPS API if you operate a provider. Without it, the Worker uses its default provider and pool.'],
     help:['If playback fails, check provider availability and whether the requested recording has a matching fallback.']
   },
   hires: {
     summary:'No provider credentials are configured for the hosted addon. Choose a quality preference in Ciel if desired.',
     client:['Enable Hi-Res in Sources/Addons. In its settings choose lossless, high or low. The default is lossless.',
       'Search for a track and play a result. Availability depends on Arcod and Pencari.'],
-    operator:['Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for matching-recording fallback.'],
+    operator:[],
     help:['If a result will not play, retry the search or check whether the upstream provider has that recording.']
   },
   flaclo: {
@@ -51,7 +49,7 @@ export const setupGuides = {
     summary:'The hosted addon is ready after pairing. A separate Worker deployment needs a stable track-signing secret.',
     client:['Enable LoLess in Sources/Addons, search for a track and play a result.'],
     operator:['Set TRACK_ID_SECRET to a strong random secret and keep it stable so existing track IDs remain valid.',
-      'Optionally set MONOCHROME_BASE_URL and INSTABLE_BASE_URL to compatible HTTPS providers. Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for FLAClo fallback.'],
+      'Optionally set MONOCHROME_BASE_URL and INSTABLE_BASE_URL to compatible HTTPS providers.'],
     help:['After rotating the signing secret, search again for new track IDs. Check upstream availability if no results appear.']
   },
   flawwless: {

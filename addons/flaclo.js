@@ -8,7 +8,7 @@ async function key(env) {
   return crypto.subtle.importKey('raw',unb64(env.MEDIA_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']);
 }
 function message(url,exp) { return enc.encode(url.hostname+url.pathname+url.search+'\n'+exp); }
-async function handleFlaclo(request,env,ctx,internal=false) {
+export default {async fetch(request,env,ctx) {
   const url=new URL(request.url);
   if (url.hostname !== 'flaclo.ciel.party') return json({error:'not_found'},404);
   try {
@@ -20,15 +20,14 @@ async function handleFlaclo(request,env,ctx,internal=false) {
       return upstream.fetch(new Request(url,request),env,ctx);
     }
     if (request.method !== 'GET') return json({error:'method_not_allowed'},405);
-    if (!internal && url.pathname === '/') return landing('flaclo');
-    if (!internal && (url.pathname === '/setup' || url.pathname === '/setup/')) return setupPage('flaclo');
+    if (url.pathname === '/') return landing('flaclo');
+    if (url.pathname === '/setup' || url.pathname === '/setup/') return setupPage('flaclo');
     if (url.pathname === '/manifest.json') return json(manifest('flaclo',{
   settings:[{key:'quality',default:'auto',options:[
     {value:'auto',label:'Auto'},{value:'lossless',label:'Lossless'},
     {value:'hires',label:'Hi-Res'},{value:'strict',label:'Strict FLAC'}]}]
     }));
-    if (internal && url.pathname !== '/search' && !url.pathname.startsWith('/stream/')) return json({error:'not_found'},404);
-    const denied=internal ? null : await guard(request);
+    const denied=await guard(request);
     if (denied) return denied;
     if (url.pathname !== '/search' && !url.pathname.startsWith('/stream/')) return json({error:'not_found'},404);
     const response=await upstream.fetch(request,env,ctx);
@@ -45,7 +44,4 @@ async function handleFlaclo(request,env,ctx,internal=false) {
     }
     return json(data);
   } catch { return json({error:'upstream_unavailable'},502); }
-}
-
-export const handleFlacloInternal = (request,env,ctx) => handleFlaclo(request,env,ctx,true);
-export default {fetch:(request,env,ctx)=>handleFlaclo(request,env,ctx)};
+}};

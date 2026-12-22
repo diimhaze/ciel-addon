@@ -9,8 +9,10 @@ test('track identifiers retain fallback metadata across worker instances',()=>{
   assert.equal(decodeTrack('v1.invalid!'),null);
   assert.equal(decodeTrack('ar:123'),null);
   assert.equal(encodeTrack({id:'td:123'}),'td:123');
-  const flaclo={...track,id:'flaclo:eyJzIjoiZ2QifQ'};
-  assert.deepEqual(decodeTrack(encodeTrack(flaclo)),flaclo);
+  // Another add-on's IDs are never wrapped or unwrapped, so no add-on can be asked to resolve them.
+  assert.equal(encodeTrack({...track,id:'flaclo:eyJzIjoiZ2QifQ'}),'flaclo:eyJzIjoiZ2QifQ');
+  const foreign='v1.'+Buffer.from(JSON.stringify(['flaclo:abc',track.title,track.artist,210])).toString('base64url');
+  assert.equal(decodeTrack(foreign),null);
 });
 
 test('fallback matches the recording and rejects different titles or durations',()=>{
@@ -42,13 +44,10 @@ test('primary success avoids alternate calls and failures do not return mismatch
   assert.equal(await resolveTrack(track,'lossless',[primary,alternate]),null);
 });
 
-test('Hi-Res can recover through the configured FLAClo service',async()=>{
-  const sources=[{id:'ar',resolve:async()=>null},
-    {id:'pm',search:async()=>({tracks:[]})},
-    {id:'flaclo',validId:id=>id==='flaclo:abc',search:async()=>({tracks:[{...track,id:'flaclo:abc'}]}),
-      resolve:async()=>({url:'https://example.com/fallback',codec:'flac'})}];
-  assert.equal((await resolveTrack(track,'lossless',sources)).url,'https://example.com/fallback');
-  assert.equal((await resolveTrack({...track,id:'flaclo:abc'},'lossless',sources)).codec,'flac');
+test('a track no own provider can play fails instead of leaving the add-on',async()=>{
+  const sources=[{id:'ar',resolve:async()=>null},{id:'pm',search:async()=>({tracks:[]})}];
+  assert.equal(await resolveTrack(track,'lossless',sources),null);
+  assert.equal(await resolveTrack({...track,id:'flaclo:abc'},'lossless',sources),null);
 });
 
 test('cross-provider lookup accepts only matching recordings for Monochrome tracks',async()=>{

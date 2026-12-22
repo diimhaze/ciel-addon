@@ -4,7 +4,7 @@
     {
       "id": "flachires",
       "name": "Ciel FLAC Hi-Res",
-      "description": "Search Qobuz and Tidal, with a labeled FLAClo fallback when unavailable.",
+      "description": "Search Qobuz and Tidal for FLAC and Hi-Res audio.",
       "tags": [
         "music",
         "flac",
@@ -22,8 +22,7 @@
         "QOBUZ_USER_TOKEN",
         "QOBUZ_APP_SECRET",
         "TIDAL_ACCESS_TOKEN",
-        "TIDAL_COUNTRY",
-        "FLACLO"
+        "TIDAL_COUNTRY"
       ],
       "version": "1.0.0",
       "supportedClients": [
@@ -39,13 +38,9 @@
         {
           "name": "Tidal",
           "url": "https://api.tidal.com/v1/"
-        },
-        {
-          "name": "Ciel FLAClo fallback",
-          "url": "https://flaclo.ciel.party"
         }
       ],
-      "extractor": "Qobuz signed track/getFileUrl and Tidal playback manifest; FLAClo service binding on failure."
+      "extractor": "Qobuz signed track/getFileUrl and Tidal playback manifest."
     },
     {
       "id": "signature",
@@ -99,8 +94,7 @@
       "authentication": "ciel-device-pairing",
       "settings": [],
       "configuration": [
-        "MONOCHROME_BASE_URL",
-        "FLACLO"
+        "MONOCHROME_BASE_URL"
       ],
       "version": "1.0.0",
       "supportedClients": [
@@ -124,13 +118,9 @@
         {
           "name": "Pencari fallback",
           "url": "https://stream.pencarimovie.com"
-        },
-        {
-          "name": "Ciel FLAClo fallback",
-          "url": "https://flaclo.ciel.party"
         }
       ],
-      "extractor": "Monochrome search and stream manifests; matching-recording fallback through Arcod, Pencari and FLAClo."
+      "extractor": "Monochrome search and stream manifests; matching-recording fallback through Arcod and Pencari."
     },
     {
       "id": "hires",
@@ -171,13 +161,9 @@
         {
           "name": "Pencari",
           "url": "https://stream.pencarimovie.com"
-          },
-          {
-            "name": "Ciel FLAClo fallback",
-            "url": "https://flaclo.ciel.party"
         }
       ],
-        "extractor": "Arcod and Pencari search and stream APIs, with audio-header probing and matching-recording fallback through Ciel FLAClo."
+      "extractor": "Arcod and Pencari search and stream APIs, with audio-header probing and matching-recording fallback between them."
     },
     {
       "id": "flaclo",
@@ -359,8 +345,7 @@
       "configuration": [
         "TRACK_ID_SECRET",
         "MONOCHROME_BASE_URL",
-        "INSTABLE_BASE_URL",
-        "FLACLO"
+        "INSTABLE_BASE_URL"
       ],
       "version": "1.0.0",
       "supportedClients": [
@@ -378,10 +363,6 @@
           "url": "https://instable.arcod.xyz"
         },
         {
-          "name": "Ciel FLAClo fallback",
-          "url": "https://flaclo.ciel.party"
-        },
-        {
           "name": "Arcod fallback",
           "url": "https://arcod.xyz"
         },
@@ -390,7 +371,7 @@
           "url": "https://stream.pencarimovie.com"
         }
       ],
-      "extractor": "Monochrome and Instable provider APIs, FLAC probing and matching-recording fallbacks."
+      "extractor": "Monochrome and Instable provider APIs, FLAC probing and matching-recording fallbacks through Arcod and Pencari."
     },
     {
       "id": "flawwless",

@@ -16,19 +16,18 @@ Provider credentials are needed for direct Qobuz and Tidal playback. The Ciel op
 
 ### Use in Ciel
 
-1. Pair your device and enable FLAC Hi-Res in Sources/Addons. Search for a track. Results may use the labeled FLAClo fallback when providers are unavailable.
+1. Pair your device and enable FLAC Hi-Res in Sources/Addons. Search for a track. Results come only from Qobuz and Tidal.
 
 ### Operator configuration
 
 - For Qobuz, set QOBUZ_APP_ID and QOBUZ_USER_TOKEN as Worker secrets. Set QOBUZ_APP_SECRET for signed playback URLs.
 - For Tidal, set TIDAL_ACCESS_TOKEN and optionally TIDAL_COUNTRY (default US). Use authorized accounts and renew expired tokens.
-- Bind FLACLO to the ciel-flaclo service entrypoint CielFlacloInternal for fallback. Deploy FLAClo first.
 
 Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.
 
 ### Troubleshooting
 
-- If only fallback results appear, check provider credentials, region and the FLACLO binding.
+- If searches return an error, check the Qobuz and Tidal credentials and region.
 
 ## Ciel Artist Signatures
 
@@ -54,12 +53,11 @@ The default provider is configured automatically. A custom compatible HTTPS serv
 
 ### Use in Ciel
 
-1. Enable Monochrome in Ciel and search for a track. Ciel requests an available stream and may use a matching fallback.
+1. Enable Monochrome in Ciel and search for a track. Ciel requests an available stream and may use the same recording from Arcod or Pencari.
 
 ### Operator configuration
 
 - Set MONOCHROME_BASE_URL to a compatible HTTPS API if you operate a provider. Without it, the Worker uses its default provider and pool.
-- For FLAClo fallback, bind FLACLO to the ciel-flaclo service entrypoint CielFlacloInternal.
 
 Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.
 
@@ -83,12 +81,6 @@ No provider credentials are configured for the hosted addon. Choose a quality pr
 
 1. Enable Hi-Res in Sources/Addons. In its settings choose lossless, high or low. The default is lossless.
 2. Search for a track and play a result. Availability depends on Arcod and Pencari.
-
-### Operator configuration
-
-- Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for matching-recording fallback.
-
-Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.
 
 ### Troubleshooting
 
@@ -165,7 +157,7 @@ The hosted addon is ready after pairing. A separate Worker deployment needs a st
 ### Operator configuration
 
 - Set TRACK_ID_SECRET to a strong random secret and keep it stable so existing track IDs remain valid.
-- Optionally set MONOCHROME_BASE_URL and INSTABLE_BASE_URL to compatible HTTPS providers. Bind FLACLO to ciel-flaclo entrypoint CielFlacloInternal for FLAClo fallback.
+- Optionally set MONOCHROME_BASE_URL and INSTABLE_BASE_URL to compatible HTTPS providers.
 
 Set secrets in Cloudflare Workers → Settings → Variables and Secrets. Keep credentials out of Git and URLs.
 
