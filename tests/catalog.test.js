@@ -14,7 +14,7 @@ test('catalog entries have unique IDs and useful metadata',()=>{
     assert.ok(a.name && a.description && a.tags.length);
     assert.equal(new Set(a.tags).size,a.tags.length);
     assert.ok(Array.isArray(a.settings) && Array.isArray(a.configuration));
-    assert.match(a.version,/^\d+\.\d+\.\d+$/);
+    assert.match(a.version,/^\\d+\\.\\d+\\.\\d+$/);
     assert.deepEqual(a.supportedClients,['Ciel Android','Ciel Android TV','Ciel Desktop']);
     assert.ok(a.sources.length && a.extractor);
     for (const source of a.sources) if (source.url) assert.equal(new URL(source.url).protocol,'https:');
@@ -23,7 +23,7 @@ test('catalog entries have unique IDs and useful metadata',()=>{
   }
 });
 
-test('deployed audio manifests use catalog metadata and planned addons cannot be published',()=>{
+test('deployed audio manifests enable downloads and use catalog metadata',()=>{
   for (const a of catalog.addons.filter(a=>a.status==='deployed' && a.type==='audio')) {
     const m=manifest(a.id);
     assert.equal(m.name,a.name);
@@ -34,6 +34,7 @@ test('deployed audio manifests use catalog metadata and planned addons cannot be
     assert.deepEqual(m.sources,a.sources);
     assert.equal(m.extractor,a.extractor);
     assert.equal(m.cielAuth,true);
+    assert.equal(m.allowDownloads,true);
   }
   assert.throws(()=>manifest('unregistered'),/not registered for deployment/);
 });
