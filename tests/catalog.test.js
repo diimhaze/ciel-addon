@@ -14,7 +14,7 @@ test('catalog entries have unique IDs and useful metadata',()=>{
     assert.ok(a.name && a.description && a.tags.length);
     assert.equal(new Set(a.tags).size,a.tags.length);
     assert.ok(Array.isArray(a.settings) && Array.isArray(a.configuration));
-    assert.match(a.version,/^\\d+\\.\\d+\\.\\d+$/);
+    assert.match(a.version,/^\d+\.\d+\.\d+$/);
     assert.deepEqual(a.supportedClients,['Ciel Android','Ciel Android TV','Ciel Desktop']);
     assert.ok(a.sources.length && a.extractor);
     for (const source of a.sources) if (source.url) assert.equal(new URL(source.url).protocol,'https:');
