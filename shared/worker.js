@@ -6,7 +6,7 @@ export function manifest(name, options={}) {
   if (!addon || addon.status !== 'deployed') throw Error('Addon is not registered for deployment: '+name);
   return {id:'party.ciel.'+name,name:addon.name,description:addon.description,tags:addon.tags,
     version:addon.version,supportedClients:addon.supportedClients,sources:addon.sources,extractor:addon.extractor,
-    resources:['search','stream'],cielAuth:true,allowDownloads:false,...options};
+    resources:['search','stream'],cielAuth:true,allowDownloads:true,...options};
 }
 export function json(data,status=200) {
   return Response.json(data,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
